@@ -315,11 +315,20 @@
       e.preventDefault();
       const d = new FormData(form);
       const get = (k) => String(d.get(k) || "");
-      const subject = encodeURIComponent(`Project inquiry · ${get("stack") || "General"}`);
-      const body = encodeURIComponent(`Hi ${SITE.leader.name},\n\n${get("message")}\n\n— ${get("name")}\n${get("email")}\nStack interest: ${get("stack")}`);
-      window.location.href = `mailto:${SITE.contact.email}?subject=${subject}&body=${body}`;
-      const label = $(".btn-label", form);
-      if (label) label.textContent = "Opening mail…";
+      const brief = `Hi ${SITE.leader.name},\n\nProject: ${get("stack") || "General"}\n\n${get("message")}\n\n— ${get("name")}${get("company") ? `, ${get("company")}` : ""}`;
+      const url = (SITE.freelancer && SITE.freelancer.url) || "https://www.freelancer.com/u/floatingfish29";
+      const label = $(".btn-label", form), note = $("#form-note");
+      const done = (copied) => {
+        if (label) label.textContent = copied ? "Brief copied ✓ — opening Freelancer" : "Opening Freelancer…";
+        if (note) note.textContent = copied ? "Your brief is on the clipboard. Paste it into a message on Christina's profile." : "Couldn't copy automatically — select your brief above, copy it, then paste it on Freelancer.";
+        window.open(url, "_blank", "noopener");
+      };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(brief).then(() => done(true), () => done(false));
+      else {
+        const ta = document.createElement("textarea"); ta.value = brief; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select();
+        let ok = false; try { ok = document.execCommand("copy"); } catch (_) { ok = false; }
+        ta.remove(); done(ok);
+      }
     });
   }
 
@@ -346,6 +355,7 @@
     lazyVideo($("#cta-video"), ED.ctaVideo);
     stackPage();
     solutionStages();
+    contactPage();
     contactForm();
     reveals();
     magnetic();

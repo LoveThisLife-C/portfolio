@@ -290,6 +290,7 @@
             <div>
               <span class="label">(Say hello)</span>
               <p style="margin-top:12px"><a class="menu-mail" href="/contact/">Start a project →</a></p>
+              <p><a class="menu-mail" href="https://www.freelancer.com/u/floatingfish29" target="_blank" rel="noopener">Preferred Freelancer ↗</a></p>
               <p class="label" style="margin-top:18px">${SITE.contact.location} · <time data-clock>--:--</time></p>
             </div>
           </div>
@@ -333,8 +334,8 @@
           <div><span class="label">(Studio)</span><p>${SITE.tagline} Led by ${SITE.leader.name} in ${SITE.leader.location}.</p></div>
           <div><span class="label">(Stacks)</span><ul>${STACKS.map((s) => `<li><a href="/${s.slug}/">${s.title}</a></li>`).join("")}</ul></div>
           <div><span class="label">(Contact)</span><ul>
-            <li><a href="/contact/">Start a project</a></li>
             <li><a href="/contact/">Start a project →</a></li>
+            <li><a href="https://www.freelancer.com/u/floatingfish29" target="_blank" rel="noopener">Hire on Freelancer ↗</a></li>
             <li>${SITE.contact.location} · <time data-clock>--:--</time></li></ul></div>
           <a class="ft-top link-u" href="#top">Back to top ↑</a>
         </div>

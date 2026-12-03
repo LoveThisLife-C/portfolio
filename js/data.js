@@ -1039,3 +1039,73 @@ window.STACKS = [
     pl.splice(at < 0 ? pl.length : at, 0, { slug: "iot", src: U("1550751827-4bd374c3f58b", 1400), alt: "Circuit board rendered in light", label: "The board" });
   }
 })();
+
+/* Extra, tool-specific skills per stack (merged, de-duplicated). */
+(function () {
+  const MORE = {
+    web: [
+      "WordPress themes & custom plugins", "Headless WordPress (WPGraphQL)", "Webflow CMS & custom code", "Squarespace & Wix custom builds",
+      "Framer launch sites", "Next.js App Router & server components", "TypeScript end to end", "Stripe Billing & usage-based pricing",
+      "Multi-tenant data isolation", "SSO with SAML & OIDC", "Core Web Vitals & performance budgets", "Accessibility (WCAG 2.2 AA)",
+      "Technical SEO, schema & sitemaps", "Storybook design systems", "End-to-end tests with Playwright",
+    ],
+    mobile: [
+      "SwiftUI & UIKit", "Jetpack Compose", "React Native + Expo (EAS)", "Flutter & Dart", "Ionic & Capacitor",
+      "Offline-first sync (SQLite, Realm)", "Push notifications (APNs, FCM)", "In-app purchases with RevenueCat", "Deep & universal links",
+      "Widgets, Live Activities & App Clips", "Maps, location & geofencing", "Biometric auth & secure storage",
+      "App Store & Google Play review, ASO", "Crash reporting & release health", "Accessibility (VoiceOver, TalkBack)",
+    ],
+    ecommerce: [
+      "Shopify Liquid themes (OS 2.0)", "Shopify Hydrogen & Storefront API", "Checkout Extensibility & Shopify Functions", "Shopify Plus scripts & B2B",
+      "WooCommerce custom plugins", "Squarespace Commerce customization", "Wix eCommerce & Velo", "Webflow Ecommerce", "BigCommerce multi-storefront",
+      "Magento / Adobe Commerce migrations", "Product data & PIM integrations", "Algolia search & merchandising", "Klaviyo flows & segmentation",
+      "Subscriptions with Recharge & Stripe", "Payments, tax & multi-currency", "ERP, 3PL & OMS integrations", "A/B testing & conversion optimization",
+    ],
+    automation: [
+      "Zapier multi-step Zaps", "Make scenarios & routers", "Self-hosted n8n", "GoHighLevel funnels & workflows", "HubSpot workflows & custom objects",
+      "Salesforce Flow & Apex integrations", "Zoho CRM & Creator", "Airtable & Notion ops databases", "Retool internal tools", "Bubble MVPs",
+      "LLM apps with Claude & OpenAI", "RAG over company docs", "Tool-using agents & function calling", "Prompt evals & regression tests",
+      "Document OCR & data extraction", "Twilio SMS & voice bots", "Webhooks, queues & retries",
+    ],
+    server: [
+      "Node.js, Go & Python services", "REST, GraphQL & gRPC APIs", "PostgreSQL tuning & partitioning", "MongoDB data modeling", "Redis caching & job queues",
+      "Kafka & event streaming", "AWS (ECS, Lambda, RDS, S3)", "Google Cloud (Cloud Run, BigQuery)", "Azure App Service & Functions",
+      "Vercel, Netlify & Cloudflare Workers", "Docker & Kubernetes with Helm", "Terraform & GitOps", "OpenTelemetry tracing",
+      "Prometheus & Grafana dashboards", "Zero-trust access & secrets management", "Backups, DR & incident runbooks",
+    ],
+    iot: [
+      "ESP-IDF & Arduino firmware", "Zephyr & FreeRTOS", "Rust on microcontrollers (Embassy)", "STM32 & Nordic nRF bring-up",
+      "Raspberry Pi & Linux gateways", "Yocto & embedded Linux images", "BLE GATT services", "Matter & Thread devices", "LoRaWAN networks",
+      "MQTT broker & topic design", "AWS IoT Core & Azure IoT Hub", "MCUboot secure OTA", "Power profiling & sleep modes",
+      "JTAG/SWD hardware debugging", "Sensor fusion & calibration", "Home Assistant integrations",
+    ],
+  };
+  (window.STACKS || []).forEach((s) => {
+    const seen = new Set((s.skills || []).map((x) => x.toLowerCase()));
+    (MORE[s.slug] || []).forEach((x) => { if (!seen.has(x.toLowerCase())) { seen.add(x.toLowerCase()); (s.skills = s.skills || []).push(x); } });
+  });
+})();
+
+/* Freelancer.com profile — public figures as listed on the profile (Dec 2026). */
+window.SITE.freelancer = {
+  url: "https://www.freelancer.com/u/floatingfish29",
+  username: "FloatingFish29",
+  name: "Christina",
+  tagline: "Dream a life you love. I'll make it inevitable.",
+  location: "Long Beach, United States",
+  asOf: "Dec 2026",
+  rating: 4.99,
+  reviews: 33,
+  jobs: 37,
+  onTime: 100,
+  onBudget: 100,
+  completion: 100,
+  badges: [
+    { key: "preferred", name: "Preferred Freelancer", note: "Invited to Freelancer's Preferred Freelancer Program and passed its SLA exam." },
+    { key: "verified", name: "Verified", note: "Identity, payment, phone and email verified by Freelancer." },
+    { key: "shareholder", name: "Foundation Shareholder", note: "Holds the Freelancer Foundation Shareholder insignia." },
+  ],
+  skills: ["Shopify", "WooCommerce", "Squarespace", "WordPress", "Next.js", "React.js", "TypeScript", "Node.js", "Supabase", "PostgreSQL",
+    "React Native", "Flutter", "Swift", "SwiftUI", "Android", "iOS Development", "n8n", "Zapier", "Make.com", "Zoho CRM", "Salesforce.com",
+    "LLM Integration", "AI Automation", "Amazon Web Services", "Microsoft Azure", "Stripe", "API Integration", "PCB Layout", "Figma", "Web Security"],
+};
