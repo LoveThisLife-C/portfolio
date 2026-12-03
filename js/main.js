@@ -1,0 +1,1286 @@
+/* lovethislife v6 — built from js/parts/*.js (concatenated into js/main.js) */
+(function () {
+  "use strict";
+  const ED = window.EDITORIAL || {};
+  const root = document.documentElement;
+  const pad = (n, l = 2) => String(Math.max(0, Math.round(n))).padStart(l, "0");
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const isMobile = () => window.innerWidth < 900;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const G = window.gsap;
+  const ST = window.ScrollTrigger;
+  const motion = !!(G && ST) && !reduced;
+  if (G && ST) G.registerPlugin(ST);
+
+  const path = window.location.pathname.replace(/\/$/, "") || "/";
+  const current = path === "/" || path.endsWith("/index.html") ? "/" : "/" + path.split("/").filter(Boolean)[0];
+
+  const NAV = [
+    ["Stacks", "/#stacks"],
+    ["Work", "/#work"],
+    ["Studio", "/#studio"],
+    ["Contact", "/contact/"],
+  ];
+
+  /* Wrap the last word of a title in <em> (red italic accent). */
+  const accent = (t) => {
+    const parts = t.split(" ");
+    if (parts.length < 2) return `<em>${t}</em>`;
+    const last = parts.pop();
+    return `${parts.join(" ")} <em>${last}</em>`;
+  };
+
+  /* ---------------- lazy video: load + play only near the viewport ---------------- */
+  function lazyVideo(v, src) {
+    if (!v || !src) return;
+    v.muted = true;
+    v.playsInline = true;
+    v.loop = true;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          if (!v.src) { v.src = src; }
+          const p = v.play();
+          if (p && p.catch) p.catch(() => {});
+        } else if (v.src) v.pause();
+      },
+      { rootMargin: "300px 0px" },
+    );
+    io.observe(v);
+  }
+
+  /* ---------------- smooth scroll (Lenis) ---------------- */
+  let lenis = null;
+  function smooth() {
+    if (!motion || !window.Lenis) return;
+    lenis = new window.Lenis({ lerp: 0.09, smoothWheel: true, wheelMultiplier: 1 });
+    lenis.on("scroll", ST.update);
+    G.ticker.add((t) => lenis.raf(t * 1000));
+    G.ticker.lagSmoothing(0);
+  }
+  function scrollToTarget(target) {
+    if (lenis) lenis.scrollTo(target, { duration: 1.6, easing: (t) => 1 - Math.pow(1 - t, 4) });
+    else if (typeof target === "number") window.scrollTo({ top: target, behavior: reduced ? "auto" : "smooth" });
+    else target.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
+  }
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest('a[href*="#"]');
+    if (!a) return;
+    const url = new URL(a.href, location.href);
+    if (url.pathname.replace(/\/$/, "") !== location.pathname.replace(/\/$/, "") || !url.hash) return;
+    const t = url.hash === "#top" ? 0 : $(url.hash);
+    if (t === null) return;
+    e.preventDefault();
+    setMenu(false);
+    scrollToTarget(t);
+  });
+
+  /* ---------------- theme follows the section in view ---------------- */
+  function setTheme(t) {
+    if (root.dataset.theme === t) return;
+    root.dataset.theme = t;
+    const m = $('meta[name="theme-color"]');
+    if (m) m.content = t === "light" ? "#fafaf8" : "#0b0b0b";
+  }
+  function themes() {
+    const secs = $$("[data-tone]");
+    if (!secs.length) return setTheme("light");
+    setTheme(secs[0].dataset.tone);
+    if (G && ST) {
+      secs.forEach((s) =>
+        ST.create({
+          trigger: s,
+          start: "top 50%",
+          end: "bottom 50%",
+          onToggle: (self) => self.isActive && setTheme(s.dataset.tone),
+        }),
+      );
+    } else {
+      const io = new IntersectionObserver(
+        (es) => es.forEach((e) => e.isIntersecting && setTheme(e.target.dataset.tone)),
+        { rootMargin: "-50% 0px -50% 0px" },
+      );
+      secs.forEach((s) => io.observe(s));
+    }
+  }
+
+  /* ---------------- text splitting ---------------- */
+  // chars: keeps <em>, each word is nowrap so lines break between words
+  function splitChars(el) {
+    if (el.dataset.split) return $$(".ch", el);
+    el.dataset.split = "1";
+    const walk = (node, into) => {
+      Array.from(node.childNodes).forEach((n) => {
+        if (n.nodeType === 3) {
+          n.textContent.split(/(\s+)/).forEach((w) => {
+            if (!w) return;
+            if (/^\s+$/.test(w)) return into.appendChild(document.createTextNode(" "));
+            const word = document.createElement("span");
+            word.style.display = "inline-block";
+            word.style.whiteSpace = "nowrap";
+            [...w].forEach((c) => {
+              const s = document.createElement("span");
+              s.className = "ch";
+              s.textContent = c;
+              word.appendChild(s);
+            });
+            into.appendChild(word);
+          });
+        } else if (n.nodeType === 1) {
+          const clone = n.cloneNode(false);
+          walk(n, clone);
+          into.appendChild(clone);
+        }
+      });
+    };
+    const frag = document.createElement("span");
+    walk(el, frag);
+    el.replaceChildren(...frag.childNodes);
+    return $$(".ch", el);
+  }
+  // words: each word in an overflow mask
+  function splitWords(el, masked = true) {
+    if (el.dataset.split) return $$(".wd", el);
+    el.dataset.split = "1";
+    const walk = (node, into) => {
+      Array.from(node.childNodes).forEach((n) => {
+        if (n.nodeType === 3) {
+          n.textContent.split(/(\s+)/).forEach((w) => {
+            if (!w) return;
+            if (/^\s+$/.test(w)) return into.appendChild(document.createTextNode(" "));
+            const s = document.createElement("span");
+            s.className = "wd";
+            s.textContent = w;
+            if (masked) {
+              const m = document.createElement("span");
+              m.className = "wd-mask";
+              m.appendChild(s);
+              into.appendChild(m);
+            } else into.appendChild(s);
+          });
+        } else if (n.nodeType === 1) {
+          const clone = n.cloneNode(false);
+          walk(n, clone);
+          into.appendChild(clone);
+        }
+      });
+    };
+    const frag = document.createElement("span");
+    walk(el, frag);
+    el.replaceChildren(...frag.childNodes);
+    return $$(".wd", el);
+  }
+
+  /* generic scroll reveals */
+  function reveals(scope = document) {
+    if (!motion) return;
+    $$("[data-chars]:not(.hero-line)", scope).forEach((el) => {
+      const chars = splitChars(el);
+      G.from(chars, {
+        yPercent: 110, rotationX: -90, transformPerspective: 900, transformOrigin: "50% 100% -0.3em",
+        duration: 1.5, ease: "expo.out", stagger: { each: 0.025 },
+        scrollTrigger: { trigger: el, start: "top 88%", once: true },
+      });
+    });
+    $$("[data-words]", scope).forEach((el) => {
+      const words = splitWords(el);
+      G.from(words, { yPercent: 115, rotate: 4, duration: 1.4, ease: "expo.out", stagger: 0.05, scrollTrigger: { trigger: el, start: "top 88%", once: true } });
+    });
+    $$("[data-scrub-words]", scope).forEach((el) => {
+      const words = splitWords(el, false);
+      G.to(words, { opacity: 1, ease: "none", stagger: 0.1, scrollTrigger: { trigger: el, start: "top 80%", end: "bottom 45%", scrub: true } });
+    });
+    $$("[data-reveal]", scope).forEach((el) => {
+      G.from(el, { y: 60, autoAlpha: 0, duration: 1.4, ease: "expo.out", scrollTrigger: { trigger: el, start: "top 90%", once: true } });
+    });
+    $$("[data-stagger]", scope).forEach((el) => {
+      G.from(el.children, { y: 50, autoAlpha: 0, duration: 1.2, ease: "expo.out", stagger: 0.06, scrollTrigger: { trigger: el, start: "top 88%", once: true } });
+    });
+    $$("[data-parallax]", scope).forEach((el) => {
+      const amt = Number(el.dataset.parallax) || 0.1;
+      G.fromTo(el, { yPercent: -amt * 50 }, { yPercent: amt * 50, ease: "none", scrollTrigger: { trigger: el.parentElement, start: "top bottom", end: "bottom top", scrub: true } });
+    });
+    $$("[data-clip]", scope).forEach((el) => {
+      G.fromTo(el, { clipPath: "inset(100% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 1.6, ease: "expo.inOut", scrollTrigger: { trigger: el, start: "top 88%", once: true } });
+    });
+  }
+  if (!motion) {
+    // make sure scrub-words are readable without animation
+    document.addEventListener("DOMContentLoaded", () => $$("[data-scrub-words]").forEach((el) => (el.style.opacity = 1)));
+  }
+
+  /* ---------------- magnetic buttons (elastic return) ---------------- */
+  function magnetic(scope = document) {
+    if (!motion || !finePointer) return;
+    $$("[data-magnetic]", scope).forEach((el) => {
+      const inner = el.firstElementChild;
+      el.addEventListener("pointermove", (e) => {
+        const r = el.getBoundingClientRect();
+        const x = e.clientX - (r.left + r.width / 2);
+        const y = e.clientY - (r.top + r.height / 2);
+        G.to(el, { x: x * 0.35, y: y * 0.35, duration: 0.8, ease: "power3.out" });
+        if (inner) G.to(inner, { x: x * 0.15, y: y * 0.15, duration: 0.8, ease: "power3.out" });
+      });
+      el.addEventListener("pointerleave", () => {
+        G.to(el, { x: 0, y: 0, duration: 1.2, ease: "elastic.out(1, 0.4)" });
+        if (inner) G.to(inner, { x: 0, y: 0, duration: 1.2, ease: "elastic.out(1, 0.4)" });
+      });
+    });
+  }
+
+  /* ---------------- live LA clock ---------------- */
+  function clock() {
+    const fmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hour: "2-digit", minute: "2-digit", hour12: false });
+    const tick = () => {
+      const t = fmt.format(new Date());
+      $$("[data-clock]").forEach((n) => (n.textContent = t));
+    };
+    tick();
+    setInterval(tick, 15000);
+  }
+
+  /* ---------------- scroll progress bar ---------------- */
+  function scrollProgress() {
+    const bar = $(".scroll-progress");
+    if (!bar) return;
+    const update = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      bar.style.transform = `scaleX(${max > 0 ? window.scrollY / max : 0})`;
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+  }
+
+  /* ---------------- header + menu ---------------- */
+  let setMenu = () => {};
+  function renderHeader() {
+    const el = $("#site-header");
+    if (!el) return;
+    el.innerHTML = `
+      <header class="hd" id="header">
+        <div class="hd-bar">
+          <a class="hd-logo" href="/" aria-label="lovethislife home">
+            <img src="/images/logo.svg" alt="" width="32" height="32" />
+            <span><b>lovethislife</b><small>Software studio · Los Angeles</small></span>
+          </a>
+          <nav class="hd-nav" aria-label="Primary">
+            ${NAV.map(([l, h], i) => `<a href="${h}"><sup>${pad(i + 1)}</sup><span class="t" data-t="${l}">${l}</span></a>`).join("")}
+          </nav>
+          <div class="hd-right">
+            <span class="hd-clock"><i class="pulse"></i>Los Angeles <time data-clock>--:--</time></span>
+            <button class="hd-menu" id="menu-btn" type="button" aria-expanded="false" aria-controls="menu">
+              <span class="hd-menu-label">Menu</span><span class="hd-burger" aria-hidden="true"><i></i><i></i></span>
+            </button>
+          </div>
+        </div>
+      </header>
+      <div class="menu" id="menu" aria-hidden="true">
+        <div class="menu-inner">
+          <div>
+            <span class="label">(Index)</span>
+            <ol class="menu-main">${NAV.map(([l, h], i) => `<li><a href="${h}"><span>${pad(i + 1)}</span>${l}</a></li>`).join("")}</ol>
+          </div>
+          <div class="menu-side">
+            <div>
+              <span class="label">(Stacks)</span>
+              <ul>${STACKS.map((s, i) => `<li><a href="/${s.slug}/"><span>${pad(i + 1)}</span>${s.title}</a></li>`).join("")}</ul>
+            </div>
+            <div>
+              <span class="label">(Say hello)</span>
+              <p style="margin-top:12px"><a class="menu-mail" href="/contact/">Start a project →</a></p>
+              <p class="label" style="margin-top:18px">${SITE.contact.location} · <time data-clock>--:--</time></p>
+            </div>
+          </div>
+        </div>
+      </div>`;
+
+    const header = $("#header");
+    const btn = $("#menu-btn");
+    const menu = $("#menu");
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      header.classList.toggle("is-compact", y > 40);
+      if (!root.classList.contains("menu-open")) header.classList.toggle("is-hidden", y > lastY + 2 && y > 700);
+      if (y < lastY - 2) header.classList.remove("is-hidden");
+      lastY = y;
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    setMenu = (open) => {
+      root.classList.toggle("menu-open", open);
+      btn.setAttribute("aria-expanded", String(open));
+      menu.setAttribute("aria-hidden", String(!open));
+      $(".hd-menu-label", btn).textContent = open ? "Close" : "Menu";
+      header.classList.remove("is-hidden");
+      if (lenis) open ? lenis.stop() : lenis.start();
+    };
+    btn.addEventListener("click", () => setMenu(!root.classList.contains("menu-open")));
+    $$("a", menu).forEach((a) => a.addEventListener("click", () => setMenu(false)));
+    document.addEventListener("keydown", (e) => e.key === "Escape" && setMenu(false));
+  }
+
+  /* ---------------- footer (wordmark rises letter by letter) ---------------- */
+  function renderFooter() {
+    const el = $("#site-footer");
+    if (!el) return;
+    el.innerHTML = `
+      <footer class="ft" data-tone="dark">
+        <div class="wrap ft-grid">
+          <div><span class="label">(Studio)</span><p>${SITE.tagline} Led by ${SITE.leader.name} in ${SITE.leader.location}.</p></div>
+          <div><span class="label">(Stacks)</span><ul>${STACKS.map((s) => `<li><a href="/${s.slug}/">${s.title}</a></li>`).join("")}</ul></div>
+          <div><span class="label">(Contact)</span><ul>
+            <li><a href="/contact/">Start a project</a></li>
+            <li><a href="/contact/">Start a project →</a></li>
+            <li>${SITE.contact.location} · <time data-clock>--:--</time></li></ul></div>
+          <a class="ft-top link-u" href="#top">Back to top ↑</a>
+        </div>
+        <div class="ft-mark" aria-hidden="true" id="ft-mark">lovethislife.</div>
+        <div class="wrap ft-bottom"><span>© ${new Date().getFullYear()} lovethislife studio</span><span>${SITE.domain}</span><span>Software engineering · LA</span></div>
+      </footer>`;
+    const mark = $("#ft-mark");
+    const chars = splitChars(mark);
+    if (motion) G.from(chars, { yPercent: 100, rotationX: -80, transformPerspective: 800, duration: 1.4, ease: "expo.out", stagger: 0.04, scrollTrigger: { trigger: mark, start: "top 95%", once: true } });
+  }
+
+  /* ---------------- preloader: count, fill, hinge open ---------------- */
+  function preloader(done) {
+    const pl = $("#pl");
+    const finish = () => { root.classList.remove("is-loading"); done(); };
+    if (!pl) return finish();
+    if (!motion || sessionStorage.getItem("ltl-seen")) { pl.remove(); return finish(); }
+    sessionStorage.setItem("ltl-seen", "1");
+    const count = $("[data-pl-count]", pl), bar = $("[data-pl-bar]", pl), fill = $(".pl-name-fill", pl);
+    const c = { v: 0 };
+    let called = false;
+    const go = () => { if (!called) { called = true; finish(); } };
+    const tl = G.timeline();
+    tl.to(c, {
+      v: 100, duration: 1.7, ease: "power2.inOut",
+      onUpdate: () => {
+        count.textContent = pad(c.v, 3);
+        bar.style.transform = `scaleX(${c.v / 100})`;
+        fill.style.clipPath = `inset(${100 - c.v}% 0 0 0)`;
+      },
+    })
+      .to($(".pl-inner", pl), { autoAlpha: 0, y: -30, duration: 0.5, ease: "power2.in" }, "+=0.15")
+      .add(go, "-=0.15")
+      .to($(".pl-top", pl), { rotationX: 100, yPercent: -40, duration: 1.4, ease: "expo.inOut" }, "<")
+      .to($(".pl-bottom", pl), { rotationX: -100, yPercent: 40, duration: 1.4, ease: "expo.inOut" }, "<")
+      .add(() => pl.remove());
+    setTimeout(() => { if (!called) tl.progress(1); }, 6000); // background-tab safety
+  }
+
+  /* ================= HOME: hero ================= */
+  function heroSetup() {
+    const hero = $(".hero");
+    if (!hero) return () => {};
+    lazyVideo($("#hero-video"), ED.heroVideo);
+    const lines = $$(".hero-line", hero);
+    const chars = lines.flatMap((l) => splitChars(l));
+    if (!motion) return () => {};
+    G.set(chars, { yPercent: 110, rotationX: -95, transformOrigin: "50% 100% -0.3em", transformPerspective: 900 });
+    G.set($$(".hero-fade", hero), { autoAlpha: 0, y: 20 });
+    G.set($(".hero-rule", hero), { scaleX: 0 });
+
+    const st = { trigger: hero, start: "top top", end: "bottom top", scrub: true };
+    G.to($(".hero-line--1", hero), { xPercent: -4, ease: "none", scrollTrigger: st });
+    G.to($(".hero-line--2", hero), { xPercent: 5, ease: "none", scrollTrigger: st });
+    G.to($(".hero-line--3", hero), { xPercent: -2, ease: "none", scrollTrigger: st });
+    G.to($(".hero-title", hero), { yPercent: 22, autoAlpha: 0.2, ease: "none", scrollTrigger: st });
+    G.to($(".hero-video video", hero), { scale: 1.25, yPercent: 12, ease: "none", scrollTrigger: st });
+
+    // returned: play intro after the preloader
+    return () =>
+      G.timeline({ delay: 0.1 })
+        .to(chars, { yPercent: 0, rotationX: 0, duration: 1.8, stagger: { each: 0.035 }, ease: "expo.out" })
+        .to($(".hero-rule", hero), { scaleX: 1, duration: 1.6, ease: "expo.inOut" }, 0.3)
+        .to($$(".hero-fade", hero), { autoAlpha: 1, y: 0, duration: 1.4, stagger: 0.08, ease: "expo.out" }, 0.6);
+  }
+
+  /* ---- velocity marquee ---- */
+  function marquee() {
+    const mq = $("#mq"), track = $("#mq-track");
+    if (!mq || !track) return;
+    const words = ["Full Stack", "SaaS", "iOS", "Android", "Shopify", "AI Agents", "Automation", "Kubernetes", "IoT", "Embedded", "Data"];
+    const row = (h) => `<div class="mq-row" ${h ? 'aria-hidden="true"' : ""}>${words.map((w, i) => `<span class="mq-word ${i % 2 ? "mq-word--it" : ""}">${w}<i>✦</i></span>`).join("")}</div>`;
+    track.innerHTML = row() + row(1);
+    if (!motion) return;
+    let x = 0, dir = -1, boost = 0, active = false;
+    ST.create({
+      trigger: mq, start: "top bottom", end: "bottom top",
+      onToggle: (s) => (active = s.isActive),
+      onUpdate: (s) => { dir = s.direction === 1 ? -1 : 1; boost = Math.min(Math.abs(s.getVelocity()) / 220, 12); },
+    });
+    G.ticker.add((t, dt) => {
+      if (!active) return;
+      boost *= 0.92;
+      x += dir * (0.012 + 0.02 * boost) * (dt / 16.67);
+      if (x <= -50) x += 50;
+      if (x > 0) x -= 50;
+      G.set(track, { xPercent: x });
+    });
+    G.from(mq, { rotate: -2.5, yPercent: 30, ease: "none", scrollTrigger: { trigger: mq, start: "top bottom", end: "top 40%", scrub: true } });
+  }
+
+  function stats() {
+    const el = $("#home-stats");
+    if (!el) return;
+    const tools = new Set(STACKS.flatMap((s) => s.tools)).size;
+    const surfaces = STACKS.reduce((n, s) => n + (s.products || []).length, 0);
+    const patterns = STACKS.reduce((n, s) => n + (s.experiences || []).length, 0);
+    const data = [[STACKS.length, "", "Engineering stacks"], [tools, "+", "Tools in rotation"], [surfaces, "", "Product surfaces"], [patterns, "", "Shipped patterns"]];
+    el.innerHTML = data.map(([n, sup, l]) => `<div class="stat"><strong><b data-count="${n}">${pad(motion ? 0 : n)}</b>${sup ? `<sup>${sup}</sup>` : ""}</strong><span>${l}</span></div>`).join("");
+    if (!motion) return;
+    $$("[data-count]", el).forEach((b) => {
+      const o = { v: 0 };
+      G.to(o, { v: Number(b.dataset.count), duration: 2, ease: "power3.out", onUpdate: () => (b.textContent = pad(o.v)), scrollTrigger: { trigger: el, start: "top 85%", once: true } });
+    });
+    G.from($$(".stat", el), { y: 40, autoAlpha: 0, duration: 1.2, stagger: 0.08, ease: "expo.out", scrollTrigger: { trigger: el, start: "top 85%", once: true } });
+  }
+
+  /* ================= HOME: stack rows + 3D follow card ================= */
+  function stackRows() {
+    const el = $("#home-stacks");
+    if (!el) return;
+    el.innerHTML = STACKS.map((s, i) => `
+      <a class="row" href="/${s.slug}/" data-i="${i}">
+        <span class="row-num">(${pad(i + 1)})</span>
+        <span class="row-title">${accent(s.title)}</span>
+        <span class="row-tag">${s.tagline}</span>
+        <span class="row-meta">${s.tools.length} tools</span>
+        <span class="row-arrow" aria-hidden="true">→</span>
+        <img class="row-thumb" src="${s.image}" alt="" loading="lazy" />
+      </a>`).join("");
+    if (motion) G.from($$(".row", el), { y: 60, autoAlpha: 0, duration: 1.2, ease: "expo.out", stagger: 0.07, scrollTrigger: { trigger: el, start: "top 85%", once: true } });
+    if (!motion || !finePointer) return;
+
+    const follow = document.createElement("div");
+    follow.className = "follow";
+    follow.setAttribute("aria-hidden", "true");
+    follow.innerHTML = `<div class="follow-card">${STACKS.map((s) => `<video muted loop playsinline preload="none" poster="${s.image}" data-src="${s.video}"></video>`).join("")}</div>`;
+    document.body.appendChild(follow);
+    const card = $(".follow-card", follow);
+    const vids = $$("video", follow);
+    const xTo = G.quickTo(follow, "x", { duration: 0.6, ease: "power3" });
+    const yTo = G.quickTo(follow, "y", { duration: 0.6, ease: "power3" });
+    const rTo = G.quickTo(card, "rotationY", { duration: 0.8, ease: "power3" });
+    const zTo = G.quickTo(card, "rotationZ", { duration: 0.8, ease: "power3" });
+    let lx = 0;
+    el.addEventListener("pointermove", (e) => {
+      const w = follow.offsetWidth, h = follow.offsetHeight;
+      xTo(e.clientX - w / 2); yTo(e.clientY - h / 2);
+      const v = e.clientX - lx; lx = e.clientX;
+      rTo(G.utils.clamp(-25, 25, v * 1.2)); zTo(G.utils.clamp(-8, 8, v * 0.4));
+    });
+    $$(".row", el).forEach((row) =>
+      row.addEventListener("pointerenter", (e) => {
+        if (!follow.classList.contains("on")) { G.set(follow, { x: e.clientX - follow.offsetWidth / 2, y: e.clientY - follow.offsetHeight / 2 }); lx = e.clientX; }
+        vids.forEach((v, i) => {
+          const on = i === Number(row.dataset.i);
+          v.classList.toggle("on", on);
+          if (on) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause();
+        });
+        follow.classList.add("on");
+      }),
+    );
+    el.addEventListener("pointerleave", () => { follow.classList.remove("on"); vids.forEach((v) => v.pause()); });
+  }
+  /* ================= HERO: glass engineering stack ================= */
+  function engine() {
+    const el = $("#eng");
+    if (!el) return;
+    const look = (ED.screens && ED.screens.hero) || "";
+    const leds = Array.from({ length: 24 }, (_, i) => `<i style="--d:${(i * 0.37) % 2.4}s"></i>`).join("");
+    const routes = [["GET", "/v1/looks", "200", "38ms"], ["POST", "/v1/cart", "201", "41ms"], ["GET", "/v1/drops/live", "200", "12ms"], ["PUT", "/v1/orders/1048", "200", "55ms"], ["POST", "/v1/agents/run", "202", "90ms"]];
+    const layers = [
+      ["04", "Interface", "60 fps", `<div class="l-ui"><div class="l-ui-nav"><b>Atelier.</b><span></span><span></span><span></span></div><div class="l-ui-hero"><img src="${look}" alt="" /><em>The quiet edit.</em></div><div class="l-ui-cards"><i></i><i></i><i></i></div></div>`],
+      ["03", "API", "p95 41ms", `<div class="l-api">${routes.map(([m, r, c, t], i) => `<p style="--d:${i * 0.6}s"><b>${m}</b><span>${r}</span><em>${c}</em><small>${t}</small></p>`).join("")}</div>`],
+      ["02", "Logic · AI", "12 agents", `<svg class="l-graph" viewBox="0 0 200 200"><g class="edges"><path d="M30 40 L100 70 L170 40 M100 70 L60 140 L100 170 L150 130 L100 70 M60 140 L30 40 M150 130 L170 40"/></g><g class="nodes"><circle cx="30" cy="40" r="7"/><circle cx="100" cy="70" r="11"/><circle cx="170" cy="40" r="7"/><circle cx="60" cy="140" r="8"/><circle cx="150" cy="130" r="8"/><circle cx="100" cy="170" r="6"/></g><circle class="spark" r="4"><animateMotion dur="3.2s" repeatCount="indefinite" path="M30 40 L100 70 L150 130 L100 170 L60 140 L30 40"/></circle><circle class="spark" r="3"><animateMotion dur="2.4s" begin="-1s" repeatCount="indefinite" path="M170 40 L100 70 L60 140 L100 170"/></circle></svg>`],
+      ["01", "Infra", "99.99%", `<div class="l-infra">${leds}</div>`],
+    ];
+    const pillars = [[22, 30], [70, 24], [48, 62], [80, 74], [28, 80], [60, 44]];
+    el.innerHTML = `
+      <div class="eng-tilt"><div class="eng-scene" id="eng-scene">
+        ${layers.map(([n, name, metric, body], i) => `<div class="eng-layer" style="--i:${3 - i}" data-name="${name}"><div class="eng-plate"><span class="eng-tag"><b>${n}</b> ${name}</span>${body}</div></div>`).join("")}
+        ${pillars.map(([x, y], i) => `<div class="eng-pillar" style="left:${x}%;top:${y}%;--d:${i * 0.55}s"><i></i></div>`).join("")}
+      </div></div>
+      <ul class="eng-legend">${layers.map(([n, name, metric]) => `<li><span>${n} — ${name}</span><b data-metric>${metric}</b></li>`).join("")}</ul>
+      <div class="eng-term"><div class="eng-term-top"><i></i><i></i><i></i><span>ltl — deploy</span></div><pre id="eng-code"></pre></div>`;
+
+    // typing terminal
+    const code = $("#eng-code");
+    const lines = [
+      ["$ ltl deploy --stack commerce", "cmd"],
+      ["✓ interface   built · 2.1s", "ok"],
+      ["✓ api         38 routes · p95 41ms", "ok"],
+      ["✓ logic       12 agents · evals 98%", "ok"],
+      ["✓ infra       3 regions · healthy", "ok"],
+      ["→ live  atelier.shop", "live"],
+    ];
+    if (reduced) code.innerHTML = lines.map(([t, k]) => `<span class="${k}">${t}</span>`).join("\n");
+    else {
+      let li = 0, ci = 0, out = "";
+      const step = () => {
+        if (li >= lines.length) { setTimeout(() => { li = 0; ci = 0; out = ""; step(); }, 2600); return; }
+        const [t, k] = lines[li];
+        ci++;
+        code.innerHTML = out + `<span class="${k}">${t.slice(0, ci)}</span><u></u>`;
+        if (ci >= t.length) { out += `<span class="${k}">${t}</span>\n`; li++; ci = 0; setTimeout(step, li === 1 ? 500 : 260); }
+        else setTimeout(step, li === 0 ? 55 : 14);
+      };
+      setTimeout(step, 2200);
+    }
+
+    // live-ish metrics
+    const metrics = $$("[data-metric]", el);
+    if (!reduced) setInterval(() => {
+      metrics[0].textContent = `${58 + Math.round(Math.random() * 2)} fps`;
+      metrics[1].textContent = `p95 ${36 + Math.round(Math.random() * 9)}ms`;
+      metrics[2].textContent = `${10 + Math.round(Math.random() * 4)} agents`;
+    }, 1400);
+
+    const scene = $("#eng-scene"), tilt = $(".eng-tilt", el);
+    // hover a layer -> lift it
+    $$(".eng-layer", el).forEach((l, i) => {
+      l.addEventListener("pointerenter", () => { l.classList.add("is-hot"); $$(".eng-legend li", el)[i].classList.add("is-hot"); });
+      l.addEventListener("pointerleave", () => { l.classList.remove("is-hot"); $$(".eng-legend li", el)[i].classList.remove("is-hot"); });
+    });
+    if (!motion) return;
+    if (finePointer) {
+      const rx = G.quickTo(tilt, "rotationX", { duration: 1.4, ease: "power3" });
+      const ry = G.quickTo(tilt, "rotationY", { duration: 1.4, ease: "power3" });
+      window.addEventListener("pointermove", (e) => { ry((e.clientX / innerWidth - 0.5) * 16); rx(-(e.clientY / innerHeight - 0.5) * 10); }, { passive: true });
+    }
+    // scroll: the stack explodes apart and turns
+    const hero = el.closest(".hero");
+    G.to(scene, { "--gap": 1.9, "--turn": "-80deg", ease: "none", scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: 1 } });
+    G.to(el, { yPercent: -18, ease: "none", scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true } });
+  }
+  /* ================= HOME: studio IDE — code that types itself, tests that go green ================= */
+  const KW = /\b(export|async|function|const|let|await|if|return|throw|new|import|from|on|jobs|needs|steps|run|runs-on|if)\b/;
+  function hl(line) {
+    const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    if (/^\s*(\/\/|#)/.test(line)) return `<i class="tk-c">${esc(line)}</i>`;
+    return line.split(/("[^"]*"|'[^']*'|\b\d[\d.%]*\b|\b[A-Za-z_$][\w$-]*\b)/g).map((t, i) => {
+      if (i % 2 === 0) return esc(t);
+      if (/^["']/.test(t)) return `<i class="tk-s">${esc(t)}</i>`;
+      if (/^\d/.test(t)) return `<i class="tk-n">${t}</i>`;
+      if (KW.test(t) && t.match(KW)[0] === t) return `<i class="tk-k">${t}</i>`;
+      if (/^[A-Z]/.test(t)) return `<i class="tk-t">${t}</i>`;
+      return t;
+    }).join("").replace(/(\w+)(\()/g, '<i class="tk-f">$1</i>$2');
+  }
+  function ide() {
+    const el = $("#studio-ide");
+    if (!el) return;
+    const files = [
+      { path: "apps/web/checkout.ts", name: "checkout.ts", lang: "TypeScript", code: [
+        "// Checkout: wallets first, totals verified on the server",
+        "export async function checkout(cart: Cart, user: User) {",
+        "  const quote = await api.post(\"/v1/cart/quote\", cart);",
+        "  if (!quote.ok) throw new CheckoutError(quote.reason);",
+        "  const intent = await stripe.paymentIntents.create({",
+        "    amount: quote.amount,",
+        "    currency: \"usd\",",
+        "    automatic_payment_methods: { enabled: true },",
+        "  });",
+        "  track(\"checkout_started\", { items: cart.items.length });",
+        "  return { clientSecret: intent.client_secret };",
+        "}",
+      ], tests: ["rejects a tampered total", "prefers Apple Pay when available", "keeps the cart on 3-D Secure retry", "tracks one event per attempt"] },
+      { path: "services/copilot/reply.ts", name: "reply.ts", lang: "TypeScript", code: [
+        "// Support copilot: grounded answers, human hand-off",
+        "export async function reply(thread: Thread) {",
+        "  const draft = await claude.messages.create({",
+        "    model: \"claude-sonnet-5-5\",",
+        "    max_tokens: 800,",
+        "    system: policies.forBrand(\"atelier\"),",
+        "    messages: thread.toMessages(),",
+        "  });",
+        "  const score = await evals.grade(draft, thread);",
+        "  if (score < 0.8) return handoff(thread, draft);",
+        "  return helpdesk.send(thread.id, draft);",
+        "}",
+      ], tests: ["cites the returns policy", "hands off refunds over $500", "never invents order numbers", "golden set: 98 / 100"] },
+      { path: ".github/workflows/ship.yml", name: "ship.yml", lang: "YAML", code: [
+        "# Preview on every PR, canary to production on merge",
+        "on: [pull_request, push]",
+        "jobs:",
+        "  test:",
+        "    runs-on: ubuntu-latest",
+        "    steps:",
+        "      - run: pnpm install --frozen-lockfile",
+        "      - run: pnpm test --coverage",
+        "  deploy:",
+        "    needs: test",
+        "    run: ltl deploy --canary 10% --promote-after 15m",
+      ], tests: ["lint + typecheck", "unit + integration", "e2e on preview URL", "lighthouse budget ≥ 95"] },
+    ];
+    const tree = [["apps/web", 0], ["checkout.ts", 1, 0], ["product.tsx", 1], ["services/copilot", 0], ["reply.ts", 1, 1], ["infra", 0], ["main.tf", 1], [".github/workflows", 0], ["ship.yml", 1, 2]];
+    el.innerHTML = `
+      <div class="ide-win">
+        <div class="ide-top"><span class="ide-dots"><i></i><i></i><i></i></span><span class="ide-title">atelier — lovethislife</span><span class="ide-branch">⎇ feat/checkout-v2</span></div>
+        <div class="ide-body">
+          <aside class="ide-tree"><span class="label">Explorer</span>${tree.map(([n, f, k]) => `<p class="${f ? "f" : "d"}" ${k !== undefined ? `data-file="${k}"` : ""}>${f ? "" : "▾ "}${n}</p>`).join("")}</aside>
+          <div class="ide-main">
+            <div class="ide-tabs">${files.map((f, i) => `<button type="button" data-tab="${i}">${f.name}</button>`).join("")}</div>
+            <div class="ide-crumb" id="ide-crumb"></div>
+            <pre class="ide-code" id="ide-code"></pre>
+            <div class="ide-panel"><div class="ide-panel-head"><b>Tests</b><span id="ide-sum">running…</span></div><ul id="ide-tests"></ul></div>
+          </div>
+        </div>
+        <div class="ide-status"><span>● main ← feat/checkout-v2</span><span id="ide-lang">TypeScript</span><span>UTF-8</span><span id="ide-cov">coverage —</span></div>
+      </div>`;
+    const code = $("#ide-code", el), tests = $("#ide-tests", el), sum = $("#ide-sum", el);
+    let cur = 0, timer = null, running = false;
+    const setTab = (i) => {
+      cur = i;
+      $$(".ide-tabs button", el).forEach((b, k) => b.classList.toggle("on", k === i));
+      $$(".ide-tree [data-file]", el).forEach((p) => p.classList.toggle("on", +p.dataset.file === i));
+      $("#ide-crumb", el).textContent = files[i].path.split("/").join("  ›  ");
+      $("#ide-lang", el).textContent = files[i].lang;
+      tests.innerHTML = files[i].tests.map((t) => `<li><i>○</i>${t}</li>`).join("");
+      sum.textContent = "waiting…";
+    };
+    const render = (lines, partial) => lines.map((l, n) => `<span class="ln">${n + 1}</span>${hl(l)}`).join("\n") + (partial !== undefined ? `\n<span class="ln">${lines.length + 1}</span>${hl(partial)}<u></u>` : "");
+    const full = (i) => { setTab(i); code.innerHTML = render(files[i].code); $$("li", tests).forEach((li) => { li.classList.add("ok"); li.firstChild.textContent = "✓"; }); sum.textContent = `${files[i].tests.length} passed`; $("#ide-cov", el).textContent = "coverage 94%"; };
+    if (reduced) { full(0); return; }
+    const play = () => {
+      const f = files[cur];
+      let ln = 0, ch = 0;
+      const typeStep = () => {
+        if (!running) return;
+        if (ln >= f.code.length) { code.innerHTML = render(f.code); return runTests(); }
+        const line = f.code[ln];
+        ch = Math.min(line.length, ch + 2 + Math.floor(Math.random() * 3));
+        code.innerHTML = render(f.code.slice(0, ln), line.slice(0, ch));
+        if (ch >= line.length) { ln++; ch = 0; timer = setTimeout(typeStep, 120); } else timer = setTimeout(typeStep, 22);
+      };
+      const runTests = () => {
+        sum.textContent = "running…";
+        $$("li", tests).forEach((li, k) => setTimeout(() => { if (!running) return; li.classList.add("ok"); li.firstChild.textContent = "✓"; if (k === f.tests.length - 1) { sum.textContent = `${f.tests.length} passed · 0 failed`; $("#ide-cov", el).textContent = `coverage ${[94, 91, 96][cur]}%`; timer = setTimeout(() => { setTab((cur + 1) % files.length); play(); }, 2600); } }, 380 * (k + 1)));
+      };
+      typeStep();
+    };
+    setTab(0);
+    code.innerHTML = render([]);
+    $$(".ide-tabs button", el).forEach((b) => b.addEventListener("click", () => { clearTimeout(timer); running = true; setTab(+b.dataset.tab); play(); }));
+    new IntersectionObserver(([e]) => {
+      if (e.isIntersecting && !running) { running = true; play(); }
+      else if (!e.isIntersecting && running) { running = false; clearTimeout(timer); }
+    }, { threshold: 0.25 }).observe(el);
+    if (motion && finePointer) {
+      const win = $(".ide-win", el);
+      el.addEventListener("pointermove", (e) => { const r = el.getBoundingClientRect(); G.to(win, { rotationY: ((e.clientX - r.left) / r.width - 0.5) * 6, rotationX: -((e.clientY - r.top) / r.height - 0.5) * 5, transformPerspective: 1600, duration: 0.8, ease: "power3", overwrite: "auto" }); });
+      el.addEventListener("pointerleave", () => G.to(win, { rotationY: 0, rotationX: 0, duration: 1.2, ease: "power3", overwrite: "auto" }));
+    }
+    if (motion) G.from($(".ide-win", el), { y: 80, rotationX: 14, transformPerspective: 1600, autoAlpha: 0, duration: 1.6, ease: "expo.out", scrollTrigger: { trigger: el, start: "top 85%", once: true } });
+  }
+
+  /* ================= HOME: pipeline — commit to customer, scrubbed horizontally ================= */
+  function pipeline() {
+    const sec = $("#pipeline"), track = $("#pp-track");
+    if (!sec || !track) return;
+    const bars = (arr) => arr.map(([n, v, w]) => `<p><span>${n}</span><i style="--w:${w}%"></i><b>${v}</b></p>`).join("");
+    const stages = [
+      ["Plan", "Scope before code", "A short RFC: what changes, what it costs, how we'll know it worked.",
+        `<div class="w-card"><small>RFC-112</small><b>Checkout v2 — wallets first</b><ul class="w-check"><li>Scope agreed with the team</li><li>Data model + API contract</li><li>Budget: LCP &lt; 2.0s, p95 &lt; 200ms</li><li>Success metric: checkout completion</li></ul></div>`],
+      ["Branch", "Every change gets a URL", "Small branches with their own preview environment, so feedback is on the real thing.",
+        `<div class="w-term"><p><em>$</em> git switch -c feat/checkout-v2</p><p><em>$</em> git push -u origin HEAD</p><p class="dim">→ preview building…</p><p class="g">✓ pr-482.preview.atelier.dev</p></div>`],
+      ["Build", "Fast, reproducible builds", "Typed end to end, bundles watched like a budget, containers pinned.",
+        `<div class="w-card"><small>Bundle — gzip</small><div class="w-bars">${bars([["app", "62 kB", 62], ["checkout", "18 kB", 22], ["vendor", "71 kB", 78], ["css", "9 kB", 12]])}</div><p class="w-foot">✓ built in 41s · cache hit 86%</p></div>`],
+      ["Test", "Green before it's merged", "Unit, integration, end-to-end on the preview, accessibility and performance checks.",
+        `<div class="w-card"><small>Checks</small><div class="w-bars w-bars--g">${bars([["unit", "212 ✓", 100], ["integration", "48 ✓", 100], ["e2e", "36 ✓", 100], ["a11y", "0 issues", 100]])}</div><p class="w-foot">coverage on core logic 94%</p></div>`],
+      ["Review", "A second pair of eyes", "Every PR is read by another engineer, with screenshots and a test plan.",
+        `<div class="w-pr"><small>#482 · feat(checkout)</small><b>Wallets-first checkout flow</b><p class="w-diff"><span class="g">+1,204</span> <span class="r">−388</span> · 23 files</p><ul><li>✓ ci / test</li><li>✓ types</li><li>✓ lighthouse 98</li><li>✓ preview approved</li></ul><span class="w-approve">Approved · ready to merge</span></div>`],
+      ["Deploy", "Canary, then everyone", "Zero-downtime releases that ramp up while we watch the numbers.",
+        `<div class="w-card"><small>Rollout</small><div class="w-ramp">${[1, 10, 50, 100].map((v, i) => `<p style="--d:${i * 0.35}s"><span>${v}%</span><i style="--w:${v}%"></i></p>`).join("")}</div><p class="w-foot">✓ promoted after 15m healthy</p></div>`],
+      ["Observe", "Shipping isn't the end", "Dashboards, alerts and error tracking — we watch real users, not just tests.",
+        `<div class="w-card"><small>p95 latency — 24h</small><svg class="w-spark" viewBox="0 0 200 60" preserveAspectRatio="none"><path d="M0 42 L15 38 L30 44 L45 30 L60 34 L75 28 L90 32 L105 22 L120 26 L135 18 L150 24 L165 16 L180 20 L200 14"/></svg><div class="w-kpi"><p><b>142ms</b><span>p95</span></p><p><b>0.02%</b><span>errors</span></p><p><b>99.98%</b><span>uptime</span></p></div></div>`],
+    ];
+    track.innerHTML = `<svg class="pp-graph" id="pp-graph" aria-hidden="true"><path class="pp-main-bg"/><path class="pp-branch-bg"/><path class="pp-main" pathLength="1"/><path class="pp-branch" pathLength="1"/>${stages.map(() => `<circle r="9"/>`).join("")}</svg>` +
+      stages.map(([t, k, p, w], i) => `<article class="pp-stage" data-i="${i}"><span class="pp-no">${pad(i + 1)}</span><span class="label">${k}</span><h3>${t}</h3><p>${p}</p><div class="pp-widget">${w}</div></article>`).join("");
+    const readout = [["Tests", [0, 0, 0, 212, 296, 296, 296]], ["Coverage", ["—", "—", "—", "94%", "94%", "94%", "94%"]], ["Build", ["—", "—", "41s", "41s", "41s", "41s", "41s"]], ["Traffic", ["0%", "0%", "0%", "0%", "0%", "100%", "100%"]]];
+    $("#pp-readout").innerHTML = readout.map(([l]) => `<div><span class="label">${l}</span><b>—</b></div>`).join("") + `<small class="pp-note">Sample release · illustrative</small>`;
+    const rb = $$("#pp-readout b"), st = $$(".pp-stage", track), circles = $$("#pp-graph circle"), stageLbl = $("#pp-stage"), bar = $("#pp-bar");
+    const use = motion && !isMobile();
+    sec.classList.toggle("is-pinned", use);
+    const setActive = (k) => {
+      st.forEach((s, i) => { s.classList.toggle("is-on", i <= k); s.classList.toggle("is-cur", i === k); });
+      circles.forEach((c, i) => c.classList.toggle("on", i <= k));
+      readout.forEach(([, v], i) => (rb[i].textContent = v[Math.max(0, k)]));
+      stageLbl.textContent = `Stage ${pad(k + 1)} — ${stages[k][0]}`;
+    };
+    if (!use) { setActive(stages.length - 1); st.forEach((s) => s.classList.add("is-on")); return; }
+    const BR = [1, 5]; // branch from stage 2 to merge at stage 6
+    let X = [], W = 0;
+    const layout = () => {
+      W = track.scrollWidth;
+      const tr = track.getBoundingClientRect();
+      X = st.map((s) => { const r = s.getBoundingClientRect(); return r.left - tr.left + 28; });
+      const svg = $("#pp-graph"), yM = 34, yB = 6, x0 = X[0], xN = W;
+      svg.setAttribute("viewBox", `0 -10 ${W} 60`);
+      svg.style.width = `${W}px`;
+      const main = `M${x0} ${yM} L${xN} ${yM}`;
+      const a = X[BR[0]], b = X[BR[1]];
+      const branch = `M${a} ${yM} C${a + 60} ${yM} ${a + 40} ${yB} ${a + 110} ${yB} L${b - 110} ${yB} C${b - 40} ${yB} ${b - 60} ${yM} ${b} ${yM}`;
+      $$(".pp-main, .pp-main-bg", svg).forEach((p) => p.setAttribute("d", main));
+      $$(".pp-branch, .pp-branch-bg", svg).forEach((p) => p.setAttribute("d", branch));
+      circles.forEach((c, i) => { c.setAttribute("cx", X[i]); c.setAttribute("cy", i > BR[0] && i < BR[1] ? yB : yM); });
+    };
+    layout();
+    let last = -1;
+    const render = (p) => {
+      const max = Math.max(0, W - innerWidth + innerWidth * 0.08);
+      const q = G.utils.clamp(0, 1, (p - 0.05) / 0.9);
+      track.style.transform = `translate3d(${-q * max}px,0,0)`;
+      const k = Math.min(stages.length - 1, Math.floor(p * stages.length * 0.999 + 0.15));
+      $(".pp-main").style.strokeDashoffset = 1 - Math.min(1, p * 1.08);
+      const bp = G.utils.clamp(0, 1, (p * stages.length - BR[0] + 0.15) / (BR[1] - BR[0]));
+      $(".pp-branch").style.strokeDashoffset = 1 - bp;
+      bar.style.transform = `scaleX(${p})`;
+      if (k !== last) { last = k; setActive(k); }
+    };
+    render(0);
+    ST.create({
+      trigger: $("#pp-pin"), start: "top top", end: () => `+=${innerHeight * 3.2}`, pin: true, scrub: 1, anticipatePin: 1, invalidateOnRefresh: true,
+      onUpdate: (s) => render(s.progress), onRefresh: (s) => { layout(); render(s.progress); },
+    });
+  }
+  /* ================= HOME: 3D lookbook — pages flip on scroll ================= */
+  function showcase() {
+    const sec = $("#showcase"), book = $("#lb-book");
+    if (!sec || !book) return;
+    const S = ED.screens || { products: [], feed: [] };
+    const U = window.UNSPLASH;
+    const bars = [38, 52, 44, 61, 58, 72, 66, 80, 74, 88, 70, 92, 84, 96];
+    const photo = (id, n, t, s) => `<div class="lb-photo"><img src="${U(id, 1200)}" alt="" loading="lazy" /><div class="lb-photo-cap"><span>Look ${n}</span><b>${t}</b><small>${s}</small></div><span class="lb-folio">${n}</span></div>`;
+    const shop = `<div class="lb-ui lb-ui--web"><div class="lb-ui-chrome"><i></i><i></i><i></i><span>atelier.shop</span></div><div class="lb-scroll"><div class="shop">
+        <div class="shop-nav"><b>Atelier.</b><span><i>New</i><i>Women</i><i>Men</i></span><span>Bag (2)</span></div>
+        <div class="shop-hero"><img src="${S.hero}" alt="" loading="lazy" /><div><h4>The quiet<br><em>edit.</em></h4><small>Shop the drop →</small></div></div>
+        <div class="shop-row"><span>New arrivals</span><span>View all →</span></div>
+        <div class="shop-grid">${S.products.map((p) => `<div class="shop-card"><div class="im"><img src="${p.src}" alt="" loading="lazy" /></div><p>${p.name}<span>${p.price}</span></p></div>`).join("")}</div>
+        <div class="shop-foot">Free returns, <em>always.</em></div></div></div></div>`;
+    const app = `<div class="lb-ui lb-ui--app"><div class="lb-phone"><div class="lb-scroll"><div class="app">
+        <div class="app-top"><b>Atelier</b><span>●●</span></div>
+        <div class="app-chips"><span>For you</span><span>New</span><span>Linen</span><span>Evening</span></div>
+        ${S.feed.map((f) => `<div class="app-card"><div class="im"><img src="${f.src}" alt="" loading="lazy" /></div><b>${f.t}</b><span>${f.s}</span></div>`).join("")}
+      </div></div></div><ul class="lb-notes"><li><b>Gestures</b> swipe to save, pinch to zoom</li><li><b>Offline</b> boards cached on device</li><li><b>Push</b> drops timed to local habits</li></ul></div>`;
+    const dash = `<div class="lb-ui lb-ui--ops"><div class="dash">
+        <div class="dash-top"><b>Drop-day cockpit</b><span>Live · 14 days</span></div>
+        <div class="dash-kpis"><div><small>Revenue</small><strong>$84.2k</strong><em>▲ 18%</em></div><div><small>Orders</small><strong>1,284</strong><em>▲ 9%</em></div><div><small>Conv.</small><strong>3.9%</strong><em>▲ 0.6</em></div><div><small>SLA</small><strong>99.9%</strong><em>healthy</em></div></div>
+        <div class="dash-chart">${bars.map((h) => `<i style="height:${h}%"></i>`).join("")}</div>
+        <div class="dash-table"><p><span>Order</span><span>Item</span><span>Total</span><span>Status</span></p>${S.products.slice(0, 4).map((p, i) => `<p><span>#10${48 + i}</span><span>${p.name}</span><span>${p.price}</span><span>Paid</span></p>`).join("")}</div>
+      </div></div>`;
+    const leaves = [
+      [`<div class="lb-cover"><img src="${U("1554412933-514a83d2f3c8", 1400)}" alt="" /><div class="lb-cover-mast"><span>lovethislife</span><b>The <em>Lookbook</em></b><small>Vol. 27 — Software, tailored.</small></div><span class="lb-cover-bar">Web · Mobile · Commerce · AI · Infra</span></div>`,
+        photo("1515886657613-9f3515b0c78f", "01", "The storefront", "Editorial commerce, headless and fast.")],
+      [shop, photo("1495385794356-15371f348c31", "02", "The app", "The same catalog, native in the pocket.")],
+      [app, photo("1488161628813-04466f872be2", "03", "The back office", "Calm dashboards for loud drop days.")],
+      [dash, photo("1566174053879-31528523f8ae", "04", "Your collection", "Cut to measure — from brief to launch.")],
+    ];
+    const N = leaves.length;
+    book.innerHTML = `
+      <div class="lb-base"><div class="lb-end"><span class="label">Fin.</span><b>Your brand,<br><em>next season.</em></b><p>Every page you just turned is a stack we ship. Let's write yours.</p><a class="btn" href="/contact/"><span>Start a project <span class="ico">→</span></span></a></div></div>
+      ${leaves.map(([f, b], i) => `<div class="lb-leaf" data-i="${i}"><div class="lb-face lb-face--front">${f}<i class="lb-shade"></i></div><div class="lb-face lb-face--back">${b}<i class="lb-shade"></i></div></div>`).join("")}
+      <div class="lb-spine"></div>`;
+    // moodboard scraps floating around the book (real products)
+    const scraps = [["1523275335684-37898b6baf30", "Field watch", "-8"], ["1584917865442-de89df76afd3", "Rouge bag", "6"], ["1543163521-1bf539c55dd2", "Print heel", "-4"], ["1505740420928-5e560c06d30e", "Studio audio", "9"]];
+    $("#lb-scraps").innerHTML = scraps.map(([id, t, r], i) => `<figure class="lb-scrap lb-scrap--${i}" style="--r:${r}deg"><img src="${U(id, 500)}" alt="" loading="lazy" /><figcaption>${t}</figcaption></figure>`).join("");
+
+    const caps = [
+      ["Vol. 27", "Open the lookbook.", "Every spread pairs a look with the live software behind it."],
+      ["01 — Web", "The storefront.", "An editorial store on a headless stack — fast, measurable, on-brand."],
+      ["02 — Mobile", "Then, the app.", "Native-feel gestures, offline boards and push that lands right."],
+      ["03 — Ops", "The back office.", "Dashboards, automations and infra that keep drop day calm."],
+      ["04 — You", "Your season next.", "Bring a brief. Leave with a product that wears well."],
+    ];
+    $("#sc-caps").innerHTML = caps.map(([k, h, p], i) => `<div class="sc-cap" data-i="${i}"><span class="label">${k}</span><h3>${h}</h3><p>${p}</p></div>`).join("");
+    $("#sc-steps").innerHTML = caps.slice(1).map(([k]) => `<div class="sc-step"><b style="font-weight:500">${k}</b><span><i></i></span></div>`).join("");
+
+    const leafEls = $$(".lb-leaf", book), capEls = $$(".sc-cap", sec), stepEls = $$(".sc-step", sec);
+    const ease = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+    let lastCap = -1;
+    const render = (p) => {
+      const T = p * (N + 0.7) - 0.25; // flip k happens for T in [k, k+1]
+      let opened = 0;
+      leafEls.forEach((el, i) => {
+        const u = ease(G ? G.utils.clamp(0, 1, (T - i) / 0.78) : Math.min(1, Math.max(0, (T - i) / 0.78)));
+        const rot = -180 * u;
+        const lift = Math.sin(u * Math.PI);
+        const z = u > 0.5 ? i + 1 : N - i + 1;
+        el.style.transform = `translateZ(${z * 0.6 + lift * 40}px) rotateY(${rot}deg)`;
+        el.style.setProperty("--sh", lift.toFixed(3));
+        el.style.setProperty("--curl", (lift * (u < 0.5 ? 1 : -1)).toFixed(3));
+        if (i === 0) opened = u;
+      });
+      // closed book sits centred; opening slides it so the spread is centred
+      book.style.setProperty("--open", opened.toFixed(3));
+      const c = G ? G.utils.clamp(0, N, Math.round(T + 0.1)) : 0;
+      if (c !== lastCap) { lastCap = c; capEls.forEach((e, i) => e.classList.toggle("is-on", i === c)); }
+      stepEls.forEach((el, r) => { const f = Math.min(1, Math.max(0, T - r)); $("i", el).style.transform = `scaleX(${f})`; el.classList.toggle("is-on", f > 0 && f < 1.0001 && Math.round(T + 0.1) === r + 1); });
+      sec.style.setProperty("--p", p.toFixed(4));
+    };
+
+    if (!motion) {
+      // static: show the first spread open
+      render(1.25 / (N + 0.7));
+      sec.classList.add("is-static");
+      return;
+    }
+    render(0);
+    if (finePointer) {
+      const tilt = $(".lb-tilt", sec);
+      const rx = G.quickTo(tilt, "rotationX", { duration: 1.2, ease: "power3" });
+      const ry = G.quickTo(tilt, "rotationY", { duration: 1.2, ease: "power3" });
+      window.addEventListener("pointermove", (e) => { ry((e.clientX / innerWidth - 0.5) * 10); rx(-(e.clientY / innerHeight - 0.5) * 6); }, { passive: true });
+    }
+    ST.create({ trigger: $(".sc-pin", sec), start: "top top", end: "+=420%", pin: true, scrub: 1, anticipatePin: 1, onUpdate: (s) => render(s.progress) });
+  }
+
+  /* ================= HOME: the rotunda — an arched gallery that turns with scroll ================= */
+  function corridor() {
+    const sec = $("#work"), ring = $("#rt-ring");
+    if (!sec || !ring) return;
+    const items = STACKS.flatMap((s) => (s.products || []).slice(0, 2).map((p) => ({ ...p, stack: s })));
+    const N = items.length;
+
+    $("#wk-list").innerHTML = items.map((p, i) => `
+      <article class="wk-item"><figure><img src="${p.still || p.look || p.src}" alt="" loading="lazy" /><img class="wk-item-ui" src="${p.src}" alt="${p.alt}" loading="lazy" /></figure>
+      <div><span class="label">${pad(i + 1)} — ${p.stack.short} · ${p.device}</span><h3>${accent(p.title)}</h3><p>${p.solution}</p><a class="link-u" href="/${p.stack.slug}/">View stack →</a></div></article>`).join("");
+
+    $("#wk-plaques").innerHTML = items.map((p, i) => `
+      <div class="wk-plaque" data-i="${i}">
+        <span class="label">${pad(i + 1)} — ${p.stack.short} · ${(p.built || []).join(" · ") || p.device}</span>
+        <h3>${accent(p.title)}</h3>
+        <p>${p.solution}</p>
+        <a class="link-u" href="/${p.stack.slug}/">View stack →</a>
+      </div>`).join("");
+
+    const use3d = motion && !isMobile();
+    sec.classList.toggle("is-3d", use3d);
+    if (!use3d) return;
+
+    const STEP = 360 / N;
+    ring.innerHTML = items.map((p, i) => `
+      <a class="rt-panel" href="/${p.stack.slug}/" style="--a:${i * STEP}deg" data-i="${i}" aria-label="${p.title}">
+        <div class="rt-front">
+          <div class="rt-arch"><img src="${p.still || p.look || p.src}" alt="" loading="lazy" /></div>
+          <div class="rt-ui"><img src="${p.src}" alt="" loading="lazy" /></div>
+          <span class="rt-no">${pad(i + 1)}</span>
+        </div>
+        <div class="rt-back"><b>${p.stack.short}</b><span>${pad(i + 1)}</span></div>
+      </a>`).join("");
+
+    const panels = $$(".rt-panel", ring), plaques = $$(".wk-plaque", sec);
+    const countEl = $("#wk-count"), prog = $("#wk-progress"), intro = $("#wk-intro"), word = $(".rt-word", sec);
+    const layout = () => {
+      const w = Math.min(innerWidth * 0.19, innerHeight * 0.37, 340);
+      const R = (w * N) / (2 * Math.PI) * 1.32;
+      ring.style.setProperty("--w", `${w}px`);
+      ring.style.setProperty("--R", `${R}px`);
+    };
+    layout();
+    const hold = (f) => { const u = G.utils.clamp(0, 1, (f - 0.2) / 0.6); return u * u * (3 - 2 * u); };
+    let last = -2;
+    const render = (p) => {
+      const s = -0.6 + p * (N - 1 + 1.1);
+      let g;
+      if (s < 0 || s > N - 1) g = s; else { const k = Math.floor(s); g = k + hold(s - k); }
+      const rot = -g * STEP;
+      ring.style.transform = `translateZ(calc(var(--R) * -1.12)) rotateX(-9deg) rotateY(${rot}deg)`;
+      panels.forEach((el, i) => {
+        let d = Math.abs(((i - g) % N + N + N / 2) % N - N / 2);
+        el.style.setProperty("--near", Math.max(0, 1 - d / 1.6).toFixed(3));
+      });
+      const a = Math.round(G.utils.clamp(0, N - 1, g));
+      const active = Math.abs(g - a) < 0.3 && s > -0.3 ? a : -1;
+      if (active !== last) {
+        last = active;
+        plaques.forEach((pl, i) => pl.classList.toggle("is-active", i === active));
+        panels.forEach((pl, i) => pl.classList.toggle("is-active", i === active));
+        countEl.innerHTML = `<b>${pad(active >= 0 ? active + 1 : 0)}</b> / ${pad(N)}`;
+      }
+      intro.style.opacity = G.utils.clamp(0, 1, (-s - 0.1) / 0.4);
+      word.style.transform = `translateX(${-p * 40}%)`;
+      prog.style.transform = `scaleX(${p})`;
+    };
+    render(0);
+    if (finePointer) {
+      const tilt = $(".rt-tilt", sec);
+      const ry = G.quickTo(tilt, "rotationY", { duration: 1.4, ease: "power3" });
+      const rx = G.quickTo(tilt, "rotationX", { duration: 1.4, ease: "power3" });
+      window.addEventListener("pointermove", (e) => { ry((e.clientX / innerWidth - 0.5) * 8); rx(-(e.clientY / innerHeight - 0.5) * 6); }, { passive: true });
+    }
+    ST.create({
+      trigger: $("#wk-pin"), start: "top top", end: () => `+=${innerHeight * (N * 0.55 + 1)}`,
+      pin: true, scrub: 1, anticipatePin: 1, invalidateOnRefresh: true,
+      onUpdate: (self) => render(self.progress),
+      onRefresh: (self) => { layout(); render(self.progress); },
+    });
+  }
+
+  /* ================= HOME: showreel — video grows to full-bleed, clips per stack ================= */
+  function reel() {
+    const sec = $("#reel"), frame = $("#reel-frame");
+    if (!sec || !frame) return;
+    frame.innerHTML = STACKS.map((s, i) => `<video muted loop playsinline preload="none" poster="${s.image}" data-src="${s.video}" class="${i === 0 ? "on" : ""}"></video>`).join("");
+    $("#reel-dots").innerHTML = STACKS.map((_, i) => `<i class="${i === 0 ? "on" : ""}"></i>`).join("");
+    const vids = $$("video", frame), dots = $$("#reel-dots i"), name = $("#reel-name"), title = $("[data-reel-title]");
+    let cur = -1;
+    const show = (i) => {
+      if (i === cur) return;
+      cur = i;
+      vids.forEach((v, k) => {
+        v.classList.toggle("on", k === i);
+        if (k === i) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause();
+      });
+      dots.forEach((d, k) => d.classList.toggle("on", k === i));
+      name.textContent = STACKS[i].title;
+    };
+    if (!motion) { frame.style.clipPath = "none"; show(0); return; }
+    new IntersectionObserver(([e]) => { if (e.isIntersecting) { if (cur < 0) show(0); else vids[cur].play().catch(() => {}); } else vids.forEach((v) => v.pause()); }, { rootMargin: "200px" }).observe(sec);
+    const tl = G.timeline({
+      scrollTrigger: {
+        trigger: $(".reel-pin", sec), start: "top top", end: `+=${(STACKS.length + 1) * 70}%`, pin: true, scrub: 1, anticipatePin: 1,
+        onUpdate: (s) => { const p = G.utils.clamp(0, 0.999, (s.progress - 0.3) / 0.7); show(s.progress < 0.3 ? 0 : Math.floor(p * STACKS.length)); },
+      },
+    });
+    tl.fromTo(frame, { clipPath: isMobile() ? "inset(25% 8% 25% 8% round 18px)" : "inset(22% 30% 22% 30% round 24px)" }, { clipPath: "inset(0% 0% 0% 0% round 0px)", ease: "power2.inOut", duration: 0.3 })
+      .fromTo(title, { scale: 1 }, { scale: 2.4, autoAlpha: 0, ease: "power2.in", duration: 0.25 }, 0.05)
+      .to({}, { duration: 0.7 });
+  }
+
+  /* ================= HOME: places — fly through the work in depth ================= */
+  function places() {
+    const sec = $("#places"), el = $("#home-places");
+    if (!el || !ED.places) return;
+    // the 7 places, interleaved with one framed still from each stack
+    const extra = STACKS.map((s) => (s.gallery || [])[0] && { slug: s.slug, src: s.gallery[0].src, alt: s.gallery[0].title, label: s.gallery[0].title });
+    const items = [];
+    ED.places.forEach((p, i) => { items.push(p); if (extra[i]) items.push(extra[i]); });
+    const N = items.length;
+    el.innerHTML = items.map((p, i) => {
+      const stack = STACKS.find((s) => s.slug === p.slug);
+      return `<a class="place" href="${stack ? `/${stack.slug}/` : "/contact/"}" data-i="${i}">
+        <img src="${p.src}" alt="${p.alt}" loading="lazy" />
+        <span class="credit">${pad(i + 1)}</span>
+        <span class="cap"><span>${stack ? stack.short : "Visit us"}</span><b>${p.label}</b></span></a>`;
+    }).join("");
+    const use3d = motion && !isMobile();
+    sec.classList.toggle("is-3d", use3d);
+    const tiles = $$(".place", el), now = $("#pz-now"), count = $("#pz-count"), bar = $("#pz-bar"), title = $("#pz-title");
+    const info = (i) => { const p = items[i], st = STACKS.find((s) => s.slug === p.slug); return `<span class="label">${pad(i + 1)} — ${st ? st.short : "Studio"}</span><b>${p.label}</b>`; };
+    if (!use3d) { if (motion) G.from(tiles, { clipPath: "inset(100% 0 0 0)", duration: 1.6, ease: "expo.inOut", stagger: 0.06, scrollTrigger: { trigger: el, start: "top 85%", once: true } }); return; }
+    // scatter positions around the centre (never dead-centre, so the path stays open)
+    const spots = [[-0.27, -0.12], [0.26, 0.1], [-0.2, 0.16], [0.3, -0.14], [-0.33, 0.02], [0.18, 0.2], [-0.1, -0.2], [0.34, 0.02], [-0.28, 0.18], [0.12, -0.2], [-0.34, -0.1], [0.24, 0.16], [-0.16, 0.06]];
+    const sizes = [1, 0.8, 0.9, 1.1, 0.85, 0.95, 0.8, 1, 0.9, 0.85, 1.05, 0.9, 1];
+    let D = 0, P = 0, mx = 0, my = 0, lastP = 0;
+    const layout = () => {
+      P = innerWidth * 0.7; D = innerWidth * 0.55;
+      $("#pz-stage").style.perspective = `${P}px`;
+      tiles.forEach((t, i) => { const w = Math.min(innerWidth * 0.3, 470) * sizes[i % sizes.length]; t.style.width = `${w}px`; t.style.height = `${w * (i % 3 === 1 ? 1.25 : 0.78)}px`; t.style.marginLeft = `${-w / 2}px`; t.style.marginTop = `${(-w * (i % 3 === 1 ? 1.25 : 0.78)) / 2}px`; });
+    };
+    let last = -1;
+    const render = (p) => {
+      lastP = p;
+      const cam = p * (N + 0.6) * D; // camera travel
+      let best = -1, bestZ = -1e9;
+      tiles.forEach((t, i) => {
+        const [sx, sy] = spots[i % spots.length];
+        const z = -(i + 1) * D + cam;
+        const fadeIn = G.utils.clamp(0, 1, (z + D * 4.2) / (D * 1.6));
+        const fadeOut = G.utils.clamp(0, 1, (P * 0.82 - z) / (P * 0.35));
+        const o = fadeIn * fadeOut;
+        const spread = 1 + Math.max(0, z / P) * 0.9; // drift outwards as it passes the camera
+        t.style.transform = `translate3d(${(sx * innerWidth * spread + mx * (z / D) * 8).toFixed(1)}px, ${(sy * innerHeight * spread + my * (z / D) * 6).toFixed(1)}px, ${z.toFixed(1)}px) rotateY(${(-sx * 18).toFixed(1)}deg)`;
+        t.style.opacity = o.toFixed(3);
+        t.style.visibility = o < 0.01 ? "hidden" : "visible";
+        t.style.filter = z < -D * 2 ? `blur(${Math.min(6, (-z - D * 2) / D * 3).toFixed(1)}px)` : "none";
+        if (z < P * 0.5 && z > bestZ) { bestZ = z; best = i; }
+      });
+      if (best !== last) {
+        last = best;
+        tiles.forEach((t, i) => t.classList.toggle("is-near", i === best));
+        now.innerHTML = best >= 0 ? info(best) : "";
+        count.textContent = `${pad(best + 1)} / ${pad(N)}`;
+      }
+      title.style.opacity = G.utils.clamp(0, 1, 1 - p * 7);
+      title.style.transform = `translate(-50%, -50%) scale(${1 + p * 6})`;
+      bar.style.transform = `scaleX(${p})`;
+    };
+    layout(); render(0);
+    if (finePointer) window.addEventListener("pointermove", (e) => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; if (sec.getBoundingClientRect().top < 10 && sec.getBoundingClientRect().bottom > innerHeight) render(lastP); }, { passive: true });
+    ST.create({
+      trigger: $("#pz-pin"), start: "top top", end: () => `+=${innerHeight * (N * 0.45 + 0.6)}`, pin: true, scrub: 1, anticipatePin: 1, invalidateOnRefresh: true,
+      onUpdate: (s) => render(s.progress), onRefresh: (s) => { layout(); render(s.progress); },
+    });
+  }
+
+  /* ================= HOME: method — pinned stepper ================= */
+  function method() {
+    const sec = $("#method"), cards = $("#xp-cards");
+    if (!sec || !cards) return;
+    const steps = [
+      ["i.", "Discover", "We map the product, audience and constraints before a single sprint burns.", ["Product audit", "Stack plan", "Roadmap"], ED.ctaVideo],
+      ["ii.", "Build", "Ship in focused loops — interfaces, APIs, automations and infrastructure together.", ["Weekly demos", "Preview envs", "CI/CD"], STACKS[0].video],
+      ["iii.", "Polish", "Motion, performance and ops hardening until the experience feels inevitable.", ["Motion pass", "Perf budget", "Observability"], STACKS[3].video],
+    ];
+    $("#xp-steps").innerHTML = steps.map(([, t], i) => `<div class="xp-step"><b>${pad(i + 1)} ${t}</b><span><i></i></span></div>`).join("");
+    cards.innerHTML = steps.map(([r, t, p, tags, v]) => `
+      <article class="xp-card">
+        <div><span class="roman">${r}</span><h3>${t}</h3><p>${p}</p><ul>${tags.map((x) => `<li>${x}</li>`).join("")}</ul></div>
+        <figure><video muted loop playsinline preload="none" data-src="${v}"></video></figure>
+      </article>`).join("");
+    $$("video", cards).forEach((v) => lazyVideo(v, v.dataset.src));
+    const num = $("#xp-num");
+    if (!motion) { sec.classList.add("xp--static"); return; }
+    const c = $$(".xp-card", cards), bars = $$(".xp-step i", sec);
+    G.set(c, { autoAlpha: 0, y: 40 });
+    const o = { t: -1 };
+    const tl = G.timeline({
+      defaults: { ease: "power2.inOut" },
+      onUpdate: () => {
+        bars.forEach((b, n) => (b.style.transform = `scaleX(${G.utils.clamp(0, 1, o.t - n + 1)})`));
+        num.textContent = pad(G.utils.clamp(1, 3, Math.round(o.t) + 1));
+      },
+      scrollTrigger: { trigger: $("#xp-pin"), start: "top top", end: `+=${(steps.length + 0.6) * 85}%`, pin: true, scrub: 1, anticipatePin: 1 },
+    });
+    tl.to({}, { duration: 0.15 }).to(o, { t: 0, duration: 1.2 }).to(c[0], { autoAlpha: 1, y: 0, duration: 0.45, ease: "power3.out" }, "-=0.45").to({}, { duration: 0.3 });
+    for (let e = 1; e < steps.length; e++) {
+      const t = tl.duration();
+      tl.to(o, { t: e, duration: 1 }, t)
+        .to(c[e - 1], { autoAlpha: 0, y: -40, duration: 0.35, ease: "power2.in" }, t + 0.1)
+        .to(c[e], { autoAlpha: 1, y: 0, duration: 0.45, ease: "power3.out" }, t + 0.55)
+        .to({}, { duration: 0.3 });
+    }
+  }
+
+  /* ================= stack page ================= */
+  function stackPage() {
+    const root$ = $("#stack-page");
+    if (!root$) return;
+    const idx = STACKS.findIndex((s) => s.slug === root$.dataset.slug);
+    const stack = STACKS[idx];
+    if (!stack) { root$.innerHTML = `<section class="ct wrap" data-tone="light"><h1 class="ct-title">Not <em>found.</em></h1></section>`; return; }
+    const next = STACKS[(idx + 1) % STACKS.length];
+    document.title = `${stack.title} · lovethislife`;
+    root$.innerHTML = `
+      <section class="sp-hero" data-tone="light">
+        <div class="wrap">
+          <div class="sp-crumbs"><a class="label" href="/#stacks">← All stacks</a><span class="label"><b>${pad(idx + 1)}</b> / ${pad(STACKS.length)}</span></div>
+          <span class="label">Stack — ${stack.short}</span>
+          <h1 class="sp-title" data-chars>${accent(stack.title)}</h1>
+          <div class="sp-meta" data-stagger>
+            <div><span class="label">Focus</span><span>${stack.tagline}</span></div>
+            <div><span class="label">Toolkit</span><span>${stack.tools.length} tools · ${(stack.platforms || []).length} platforms</span></div>
+            <div><span class="label">Surfaces</span><span>${(stack.products || []).length} product frames</span></div>
+            <div><span class="label">Lead</span><span>${SITE.leader.name} — ${SITE.leader.location}</span></div>
+          </div>
+        </div>
+        <div class="sp-media" id="sp-media"><div class="sp-media-inner"><video muted loop playsinline poster="${stack.image}" id="sp-video"></video><span class="cap">${stack.title} — in motion</span></div></div>
+      </section>
+      <section class="sec" data-tone="light">
+        <div class="wrap two-col">
+          <span class="label">(i) — Overview</span>
+          <p class="lead-xl scrub-words" data-scrub-words>${stack.description}</p>
+          <div class="toolbox"><span class="label">(ii) — Tools we ship with</span><div class="chips" data-stagger>${stack.tools.map((t) => `<span class="chip">${t}</span>`).join("")}</div></div>
+        </div>
+      </section>
+      <section class="sec pf" data-tone="light" style="padding-top:0">
+        <div class="wrap">
+          <div class="sec-head"><span class="label">(iii) — Platforms</span><h2 class="h2" data-words>Built on what <em>you already run.</em></h2><span class="label sec-aside">${(stack.platforms || []).length} platforms · hover a tag</span></div>
+          <div class="pf-rail" aria-hidden="true"><i></i></div>
+          <ul class="pf-grid">${(stack.platforms || []).map((p, i) => `<li class="pf-tag" style="--i:${i};--sw:${((i * 37) % 9) - 4}deg" tabindex="0"><div class="pf-card"><div class="pf-front"><span class="pf-hole"></span><span class="pf-logo">${p.icon ? `<img src="https://cdn.simpleicons.org/${p.icon}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:'${p.name.replace(/[^A-Za-z]/g, "").slice(0, 2)}'}))" />` : `<b>${p.name.replace(/[^A-Za-z]/g, "").slice(0, 2)}</b>`}</span><strong>${p.name}</strong><small>${pad(i + 1)}</small></div><div class="pf-back"><span class="pf-hole"></span><small>${p.name}</small><p>${p.note}</p><em>In production ✦</em></div></div></li>`).join("")}</ul>
+        </div>
+      </section>
+      <section class="sec" data-tone="light" style="padding-top:0">
+        <div class="wrap">
+          <div class="sec-head"><span class="label">(iv) — In product</span><h2 class="h2" data-words>Solutions, <em>framed.</em></h2><span class="label sec-aside">Auto-plays · hover to pause</span></div>
+          ${solutionStageMarkup(stack.products || [])}
+        </div>
+      </section>
+      <section class="gw" data-tone="light">
+        <div class="wrap gw-wall">${(stack.gallery || []).map((g, i) => `
+          <figure class="gw-art gw-art--${i}" data-gw>
+            <span class="gw-wire" aria-hidden="true"></span>
+            <div class="gw-frame"><div class="gw-mat"><div class="gw-img"><img src="${g.src}" alt="${g.title}" loading="lazy" /></div></div></div>
+            <figcaption class="gw-label"><span class="label">Plate ${pad(i + 1)} — ${stack.short}</span><b>${g.title}</b><small>${g.note}</small><i>Still life · Photography © Unsplash</i></figcaption>
+          </figure>`).join("")}
+        </div>
+      </section>
+      <section class="sec" data-tone="light">
+        <div class="wrap">
+          <div class="sec-head"><span class="label">(v) — Skills</span><h2 class="h2" data-words>Depth across <em>the stack.</em></h2><span class="label sec-aside">${(stack.skills || []).length} disciplines</span></div>
+          <ol class="skills" data-stagger>${(stack.skills || []).map((s) => `<li>${s}</li>`).join("")}</ol>
+        </div>
+      </section>
+      <section class="sec" data-tone="dark">
+        <div class="wrap">
+          <div class="sec-head"><span class="label">(vi) — Selected experience</span><h2 class="h2" data-words>Work patterns we <em>know cold.</em></h2><span class="label sec-aside">${stack.experiences.length} shipped patterns</span></div>
+          <div class="exp" data-stagger>${stack.experiences.map((e, i) => `<article class="exp-item"><span>${pad(i + 1)}</span><h3>${e.title}</h3><p>${e.detail}</p></article>`).join("")}</div>
+        </div>
+      </section>
+      <a class="next" href="/${next.slug}/" data-tone="dark">
+        <video muted loop playsinline preload="none" poster="${next.image}" id="next-video"></video>
+        <div class="wrap"><span class="label">Next stack — ${pad(((idx + 1) % STACKS.length) + 1)} / ${pad(STACKS.length)}</span><span class="display" data-chars>${accent(next.title)} →</span></div>
+      </a>
+      <section class="sec cta" data-tone="dark">
+        <div class="wrap">
+          <span class="label">(vii) — Next step</span>
+          <h2 class="cta-title" data-words>Want this on <em>your product?</em></h2>
+          <div class="cta-row">
+            <div><span class="label">Enquiries</span><a href="/contact/">Project form →</a></div>
+            <div><span class="label">Stack</span><span>${stack.title}</span></div>
+            <div><span class="label">Local time</span><span><time data-clock>--:--</time> PT</span></div>
+            <a class="btn" data-magnetic href="/contact/?stack=${encodeURIComponent(stack.title)}"><span>Talk with ${SITE.leader.name} <span class="ico">→</span></span></a>
+          </div>
+        </div>
+      </section>`;
+    lazyVideo($("#sp-video"), stack.video);
+    lazyVideo($("#next-video"), next.video);
+    $$("[data-gw]").forEach((art, i) => {
+      if (!motion) return;
+      const fr = $(".gw-frame", art), img = $(".gw-img img", art);
+      G.fromTo(fr, { rotationY: i ? -28 : 28, rotationZ: i ? 3 : -3, y: 80, transformPerspective: 1400 }, { rotationY: 0, rotationZ: 0, y: 0, ease: "none", scrollTrigger: { trigger: art, start: "top bottom", end: "center 55%", scrub: 1 } });
+      G.fromTo(img, { yPercent: -8, scale: 1.18 }, { yPercent: 8, scale: 1.04, ease: "none", scrollTrigger: { trigger: art, start: "top bottom", end: "bottom top", scrub: true } });
+      if (finePointer) {
+        art.addEventListener("pointermove", (e) => { const r = art.getBoundingClientRect(); G.to(fr, { rotationY: ((e.clientX - r.left) / r.width - 0.5) * 12, rotationX: -((e.clientY - r.top) / r.height - 0.5) * 9, duration: 0.8, ease: "power3", overwrite: "auto" }); });
+        art.addEventListener("pointerleave", () => G.to(fr, { rotationY: 0, rotationX: 0, duration: 1.2, ease: "power3", overwrite: "auto" }));
+      }
+    });
+    $$(".pf-tag").forEach((t) => t.addEventListener("click", () => t.classList.toggle("is-flip")));
+    const inner = $(".sp-media-inner");
+    if (motion) G.fromTo(inner, { clipPath: "inset(10% 18% 10% 18% round 20px)" }, { clipPath: "inset(0% 0% 0% 0% round 0px)", ease: "none", scrollTrigger: { trigger: "#sp-media", start: "top 85%", end: "top top", scrub: true } });
+    else inner.style.clipPath = "none";
+  }
+
+  function solutionStageMarkup(products) {
+    if (!products.length) return "";
+    const first = products[0];
+    const det = (p) => (p.details || []).map((d) => `<li>${d}</li>`).join("");
+    const blt = (p) => (p.built || []).map((d) => `<span class="chip">${d}</span>`).join("");
+    return `
+      <div class="solution-stage" data-solution-stage>
+        <div class="solution-stage-grid">
+          <ol class="solution-list" aria-label="Solutions">${products.map((p, i) => `<li><button type="button" class="solution-item ${i ? "" : "is-active"}" data-index="${i}" aria-pressed="${!i}"><span class="solution-num">${pad(i + 1)}</span><span class="solution-item-body"><strong>${p.title}</strong><em>${(p.built || [p.device]).join(" · ")}</em></span></button></li>`).join("")}</ol>
+          <div class="solution-viewport">
+            <div class="solution-viewport-meta"><span><i data-solution-index>01</i> / ${pad(products.length)} — Look</span><span data-solution-device>${first.device || "product"}</span></div>
+            <div class="solution-frames">${products.map((p, i) => `
+              <figure class="solution-frame ${i ? "" : "is-active"}" data-frame="${i}">
+                <div class="sf-look"><img src="${p.still || p.look || p.src}" alt="" ${i ? 'loading="lazy"' : ""} /></div>
+                <div class="sf-screen sf-screen--${p.device || "desktop"}"><div class="sf-bar"><i></i><i></i><i></i></div><img src="${p.src}" alt="${p.alt}" ${i ? 'loading="lazy"' : ""} /></div>
+                ${p.item ? `<div class="sf-tag"><span class="sf-hole"></span><img src="${p.item.src}" alt="${p.item.name}" loading="lazy" /><b>${p.item.name}</b><span>${p.item.price}</span></div>` : ""}
+                <span class="sf-mark">${pad(i + 1)}</span>
+              </figure>`).join("")}</div>
+            <div class="solution-progress" aria-hidden="true"><i data-solution-progress></i></div>
+            <div class="solution-caption">
+              <div><h3 data-solution-title>${first.title}</h3><p data-solution-copy>${first.solution || ""}</p></div>
+              <div><ul class="sf-details" data-solution-details>${det(first)}</ul><div class="chips sf-built" data-solution-built>${blt(first)}</div></div>
+            </div>
+            <div class="solution-thumbs">${products.map((p, i) => `<button type="button" class="solution-thumb ${i ? "" : "is-active"}" data-index="${i}" aria-label="${p.title}"><img src="${p.still || p.look || p.src}" alt="" loading="lazy" /></button>`).join("")}</div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function solutionStages() {
+    const slugRoot = $("#stack-page");
+    if (!slugRoot) return;
+    const source = STACKS.find((s) => s.slug === slugRoot.dataset.slug)?.products || [];
+    $$("[data-solution-stage]").forEach((stage) => {
+      let index = 0, timer = null, raf = null, start = 0;
+      const DUR = 4500;
+      const $s = (k) => $(`[data-solution-${k}]`, stage);
+      const frames = $(".solution-frames", stage);
+      function setActive(n) {
+        index = (n + source.length) % source.length;
+        const item = source[index];
+        $$(".solution-item", stage).forEach((el) => { const on = +el.dataset.index === index; el.classList.toggle("is-active", on); el.setAttribute("aria-pressed", String(on)); });
+        $$(".solution-frame", stage).forEach((el) => el.classList.toggle("is-active", +el.dataset.frame === index));
+        $$(".solution-thumb", stage).forEach((el) => el.classList.toggle("is-active", +el.dataset.index === index));
+        $s("title").textContent = item.title;
+        $s("copy").textContent = item.solution || "";
+        $s("index").textContent = pad(index + 1);
+        $s("device").textContent = item.device || "product";
+        $s("details").innerHTML = (item.details || []).map((d) => `<li>${d}</li>`).join("");
+        $s("built").innerHTML = (item.built || []).map((d) => `<span class="chip">${d}</span>`).join("");
+        startProgress();
+      }
+      const tick = (now) => { const t = Math.min(1, (now - start) / DUR); $s("progress").style.transform = `scaleX(${t})`; if (t < 1) raf = requestAnimationFrame(tick); };
+      function stop() { clearInterval(timer); cancelAnimationFrame(raf); }
+      function startProgress() { stop(); if (reduced) return; start = performance.now(); raf = requestAnimationFrame(tick); timer = setInterval(() => setActive(index + 1), DUR); }
+      stage.addEventListener("click", (e) => { const b = e.target.closest("[data-index]"); if (b) setActive(+b.dataset.index); });
+      stage.addEventListener("mouseenter", stop);
+      stage.addEventListener("mouseleave", startProgress);
+      // 3D tilt of the frame
+      if (motion && finePointer) {
+        frames.addEventListener("pointermove", (e) => { const r = frames.getBoundingClientRect(); frames.style.setProperty("--mx", ((e.clientX - r.left) / r.width - 0.5).toFixed(3)); frames.style.setProperty("--my", ((e.clientY - r.top) / r.height - 0.5).toFixed(3)); });
+        frames.addEventListener("pointerleave", () => { frames.style.setProperty("--mx", 0); frames.style.setProperty("--my", 0); });
+      }
+      setActive(0);
+    });
+  }
+
+  /* ================= contact page ================= */
+  function contactForm() {
+    const form = $("#contact-form");
+    if (!form) return;
+    const pills = $("#stack-pills");
+    const preset = new URLSearchParams(location.search).get("stack");
+    if (pills) {
+      const opts = [...STACKS.map((s) => s.title), "Not sure yet"];
+      pills.innerHTML = opts.map((o, i) => `<label><input type="radio" name="stack" value="${o}" ${(preset ? preset === o : i === opts.length - 1) ? "checked" : ""} /><span>${o}</span></label>`).join("");
+    }
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const d = new FormData(form);
+      const get = (k) => String(d.get(k) || "");
+      const subject = encodeURIComponent(`Project inquiry · ${get("stack") || "General"}`);
+      const body = encodeURIComponent(`Hi ${SITE.leader.name},\n\n${get("message")}\n\n— ${get("name")}\n${get("email")}\nStack interest: ${get("stack")}`);
+      window.location.href = `mailto:${SITE.contact.email}?subject=${subject}&body=${body}`;
+      const label = $(".btn-label", form);
+      if (label) label.textContent = "Opening mail…";
+    });
+  }
+
+  /* ================= boot ================= */
+  document.addEventListener("DOMContentLoaded", () => {
+    renderHeader();
+    renderFooter();
+    clock();
+    scrollProgress();
+    smooth();
+    // build page content first, then wire scroll animations in document order
+    const heroIntro = heroSetup();
+    engine();
+    marquee();
+    ide();
+    stats();
+    pipeline();
+    showcase();
+    stackRows();
+    corridor();
+    reel();
+    places();
+    method();
+    lazyVideo($("#cta-video"), ED.ctaVideo);
+    stackPage();
+    solutionStages();
+    contactForm();
+    reveals();
+    magnetic();
+    themes();
+    clock();
+    if (ST) {
+      ST.sort();
+      ST.refresh();
+      window.addEventListener("load", () => ST.refresh());
+    }
+    preloader(() => heroIntro && heroIntro());
+  });
+})();
