@@ -1094,8 +1094,17 @@ window.SITE.freelancer = {
   tagline: "Dream a life you love. I'll make it inevitable.",
   location: "Long Beach, United States",
   asOf: "Dec 2026",
-  rating: 4.99,
+  rating: 5.0,
   reviews: 33,
+  /* verbatim from public Freelancer.com reviews (trimmed with … only) */
+  testimonials: [
+    { quote: "It doesn’t get any better than this. Her knowledge of the components was off the charts. She got everything working together in a few hours. I’d been working on it for two weeks (without success).", who: "Bkusens1", where: "United States", project: "Zigbee2MQTT IR Setup", stack: "IoT", date: "Nov 2026" },
+    { quote: "The automations she has built, particularly integrating Trello with JobAdder, have made an enormous difference. They have saved me countless hours of admin… she is incredibly responsive, and everything is clearly documented.", who: "liamj364", where: "Australia", project: "Automate JobAdder–Trello Workflow", stack: "Automation", date: "Nov 2026" },
+    { quote: "Christina sent me a picture during our initial chats which captured the essence of the project straight away… The Architecture of the game she nailed and Christina opened our eyes to what we could achieve. She has made us better.", who: "gary3169", where: "United Kingdom", project: "Emergency Escape Game", stack: "Web", date: "Sep 2026" },
+    { quote: "Delivered our first milestone very quickly, and even worked over the weekend on our second milestone… she is the real deal!", who: "Bob, IT Manager", where: "United States", project: "PowerApps Functionality Modification", stack: "Server", date: "Aug 2026" },
+    { quote: "I asked for a Shopify website for a new apparel company and she nailed it!", who: "BadEarl", where: "United States", project: "Shopify Fashion Store Setup", stack: "E‑commerce", date: "Sep 2026" },
+    { quote: "Super fast, very patient, and delivered excellent quality work. Communication was smooth the whole time, and she was always willing to help.", who: "michaelj161", where: "United States", project: "CRM AI Assistant Optimization", stack: "Automation", date: "Aug 2026" },
+  ],
   jobs: 37,
   onTime: 100,
   onBudget: 100,

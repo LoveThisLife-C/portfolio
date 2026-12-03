@@ -1,8 +1,9 @@
   /* ================= CONTACT: Freelancer credential card, seal and badges ================= */
+  // official Freelancer.com badge artwork, exactly as shown on her profile
   const BADGE_ICON = {
-    preferred: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3l17 6v13c0 11-7.4 19.6-17 23-9.6-3.4-17-12-17-23V9z" fill="#f5b100"/><path d="M24 7.5l13 4.6v9.9c0 8.8-5.6 15.7-13 18.7-7.4-3-13-9.9-13-18.7v-9.9z" fill="#ffc933"/><path d="M24 14l3 6.4 7 .8-5.2 4.8 1.4 6.9L24 29.5l-6.2 3.4 1.4-6.9L14 21.2l7-.8z" fill="#fff"/></svg>`,
-    verified: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2l5.2 4.3 6.7-.6 1.9 6.5 6 3.1-1.6 6.6 3.4 5.8-4.9 4.6-.4 6.8-6.7.9-3.9 5.5L24 43l-5.7 2.5-3.9-5.5-6.7-.9-.4-6.8-4.9-4.6 3.4-5.8L4.2 15.3l6-3.1 1.9-6.5 6.7.6z" fill="#29b2fe"/><path d="M15.5 24.5l5.6 5.6 11.6-12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-    shareholder: `<img src="/images/fl-shareholder.png" alt="" />`,
+    preferred: `<img src="/images/fl-preferred.svg" alt="" />`,
+    verified: `<img src="/images/fl-verified.svg" alt="" />`,
+    shareholder: `<img src="/images/fl-shareholder.svg" alt="" />`,
   };
   function contactPage() {
     const FL = SITE.freelancer;
@@ -16,7 +17,7 @@
             <i class="fl-foil"></i><i class="fl-glare"></i>
             <div class="fl-row"><span class="fl-logo"><img src="/images/fl-logo.svg" alt="" />freelancer</span><span class="fl-pref">${BADGE_ICON.preferred}Preferred</span></div>
             <div class="fl-id"><span class="label">Verified freelancer</span><b>${FL.name}</b><span class="fl-user">@${FL.username}</span><em>“${FL.tagline}”</em></div>
-            <div class="fl-row fl-bottom"><span>${stars(FL.rating)} <b class="fl-rate">${FL.rating.toFixed(2)}</b> · ${FL.reviews} reviews</span><span>${FL.location}</span></div>
+            <div class="fl-row fl-bottom"><span>${stars(FL.rating)} <b class="fl-rate">${FL.rating.toFixed(1)}</b> · ${FL.reviews} reviews</span><span>${FL.location}</span></div>
             <span class="fl-chip" aria-hidden="true"></span>
           </div>
           <div class="fl-face fl-back">
@@ -33,7 +34,7 @@
         <h2 class="h2" data-words>A <em>preferred</em> freelancer, verified twice over.</h2>
         <p class="fl-lead">Christina works through Freelancer.com, so every project is covered by milestone payments, a written scope and a public track record. Start there, or send a brief below.</p>
         <ul class="fl-badges">${FL.badges.map((b) => `<li class="fl-badge fl-badge--${b.key}"><span class="fl-badge-ico">${BADGE_ICON[b.key]}</span><span><b>${b.name}</b><small>${b.note}</small></span></li>`).join("")}</ul>
-        <div class="fl-stats">${[[FL.rating, "", "Rating", 2], [FL.jobs, "", "Jobs completed", 0], [FL.onTime, "%", "On time", 0], [FL.onBudget, "%", "On budget", 0]].map(([n, u, l, d]) => `<div><strong><b data-fl-count="${n}" data-dec="${d}">${motion ? (0).toFixed(d) : n}</b>${u}</strong><span>${l}</span></div>`).join("")}</div>
+        <div class="fl-stats">${[[FL.rating, "", "Rating", 1], [FL.jobs, "", "Jobs completed", 0], [FL.onTime, "%", "On time", 0], [FL.onBudget, "%", "On budget", 0]].map(([n, u, l, d]) => `<div><strong><b data-fl-count="${n}" data-dec="${d}">${(motion ? 0 : n).toFixed(d)}</b>${u}</strong><span>${l}</span></div>`).join("")}</div>
         <div class="fl-cta">
           <a class="btn" data-magnetic href="${FL.url}" target="_blank" rel="noopener"><span>View profile on Freelancer <span class="ico">↗</span></span></a>
           <a class="btn btn-ghost" data-magnetic href="#contact-form"><span>Write a brief</span></a>
@@ -49,7 +50,9 @@
     }
     // seal: rotating ring of credentials
     const seal = $("#fl-seal");
-    if (seal) seal.innerHTML = `<svg viewBox="0 0 200 200"><defs><path id="fl-ring" d="M100,100 m-78,0 a78,78 0 1,1 156,0 a78,78 0 1,1 -156,0"/></defs><text><textPath href="#fl-ring">Preferred ✦ Verified ✦ Shareholder ✦ ${FL.rating} ★ ✦ </textPath></text></svg><a class="fl-seal-core" href="${FL.url}" target="_blank" rel="noopener" aria-label="Open Freelancer profile">${BADGE_ICON.preferred}<span>${FL.rating}<i>★</i></span></a>`;
+    if (seal) seal.innerHTML = `<svg viewBox="0 0 200 200"><defs><path id="fl-ring" d="M100,100 m-78,0 a78,78 0 1,1 156,0 a78,78 0 1,1 -156,0"/></defs><text><textPath href="#fl-ring">Preferred ✦ Verified ✦ Shareholder ✦ ${FL.rating.toFixed(1)} ★ ✦ </textPath></text></svg><a class="fl-seal-core" href="${FL.url}" target="_blank" rel="noopener" aria-label="Open Freelancer profile">${BADGE_ICON.preferred}<span>${FL.rating.toFixed(1)}<i>★</i></span></a>`;
+
+    reviews(FL);
 
     const card = $("#fl-card"), wrap = $("#fl-card-wrap");
     const flip = () => card.classList.toggle("is-flipped");
@@ -73,4 +76,76 @@
     });
     G.fromTo($$(".fl-stars b", root$), { clipPath: "inset(0 100% 0 0)" }, { clipPath: `inset(0 ${100 - (FL.rating / 5) * 100}% 0 0)`, duration: 2, ease: "power2.out", delay: 0.9 });
     if (seal) G.to(seal, { rotation: 200, ease: "none", scrollTrigger: { trigger: document.body, start: "top top", end: "bottom bottom", scrub: 1 } });
+  }
+
+  /* ---- Client reviews: a fanned deck of editorial quote cards ---- */
+  function reviews(FL) {
+    const host = $("#fl-reviews"), T = FL.testimonials || [];
+    if (!host || !T.length) return;
+    const pad = (n) => String(n).padStart(2, "0");
+    const initials = (w) => w.replace(/[^A-Za-z ]/g, "").trim().split(/\s+/).map((x) => x[0]).join("").slice(0, 2).toUpperCase();
+    host.innerHTML = `
+      <div class="rv-head">
+        <span class="label">(ii) — Client reviews</span>
+        <h2 class="h2" data-words>Five stars, <em>in their words.</em></h2>
+        <div class="rv-score"><b>${FL.rating.toFixed(1)}</b><span><i>★★★★★</i><small>${FL.reviews} reviews · ${FL.jobs} jobs on Freelancer</small></span></div>
+        <div class="rv-nav">
+          <button class="rv-btn" type="button" data-rv="-1" aria-label="Previous review">←</button>
+          <span class="rv-count"><b>01</b> / ${pad(T.length)}</span>
+          <button class="rv-btn" type="button" data-rv="1" aria-label="Next review">→</button>
+        </div>
+        <a class="rv-all" href="${FL.url}" target="_blank" rel="noopener">Read all ${FL.reviews} reviews on Freelancer ↗</a>
+      </div>
+      <div class="rv-deck" id="rv-deck" tabindex="0" aria-roledescription="carousel" aria-label="Client reviews — click, swipe or use arrow keys">
+        ${T.map((t, i) => `<figure class="rv-card rv-c${i % 4}">
+          <span class="rv-mark" aria-hidden="true">“</span>
+          <div class="rv-top"><span class="rv-stars" aria-label="5 stars">★★★★★</span><span class="rv-tag">${t.stack}</span></div>
+          <blockquote>${t.quote}</blockquote>
+          <figcaption><span class="rv-av" aria-hidden="true">${initials(t.who)}</span><span class="rv-who"><b>${t.who}</b><small>${t.where} · ${t.date}</small></span><em>${t.project}</em></figcaption>
+        </figure>`).join("")}
+      </div>`;
+    const cards = $$(".rv-card", host), n = cards.length, deck = $("#rv-deck"), count = $(".rv-count b", host);
+    let cur = 0, busy = false, timer = null, stopped = false;
+    const pose = (k) => ({ x: k * 26, y: k * -22, rotation: k * 3.2, scale: 1 - k * 0.045, autoAlpha: k > 3 ? 0 : 1, zIndex: n - k });
+    const place = (instant) => cards.forEach((c, i) => {
+      const k = (i - cur + n) % n;
+      c.setAttribute("aria-hidden", k ? "true" : "false");
+      if (instant || !motion) G.set(c, pose(k)); else G.to(c, { ...pose(k), duration: 0.9, ease: "expo.out" });
+    });
+    const go = (d) => {
+      if (busy) return;
+      const leaving = cards[cur];
+      cur = (cur + d + n) % n;
+      count.textContent = pad(cur + 1);
+      if (!motion) return place(true);
+      busy = true;
+      const off = { x: -Math.min(520, window.innerWidth * 0.4), y: 70, rotation: -16, autoAlpha: 0 };
+      if (d > 0) {
+        G.to(leaving, { ...off, duration: 0.5, ease: "power3.in", onComplete: () => { G.set(leaving, { zIndex: 0 }); place(); busy = false; } });
+      } else {
+        G.set(cards[cur], { ...off, zIndex: n + 1 });
+        place(); setTimeout(() => (busy = false), 450);
+      }
+    };
+    const stop = () => { stopped = true; clearInterval(timer); };
+    place(true);
+    $$(".rv-btn", host).forEach((b) => b.addEventListener("click", () => { go(+b.dataset.rv); stop(); }));
+    deck.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") { e.preventDefault(); go(1); stop(); }
+      if (e.key === "ArrowLeft") { e.preventDefault(); go(-1); stop(); }
+    });
+    let sx = null, swiped = false;
+    deck.addEventListener("pointerdown", (e) => { sx = e.clientX; swiped = false; });
+    deck.addEventListener("pointerup", (e) => { if (sx !== null && Math.abs(e.clientX - sx) > 40) { swiped = true; go(e.clientX < sx ? 1 : -1); stop(); } sx = null; });
+    deck.addEventListener("click", () => { if (!swiped) { go(1); stop(); } });
+    if (!motion) return;
+    // autoplay while on screen, until someone interacts
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([e]) => { clearInterval(timer); if (e.isIntersecting && !stopped) timer = setInterval(() => go(1), 5200); }, { threshold: 0.4 }).observe(deck);
+      deck.addEventListener("pointerenter", () => clearInterval(timer));
+    }
+    G.fromTo(cards, { y: 180, rotation: 14, autoAlpha: 0 }, { y: (i) => pose(i).y, rotation: (i) => pose(i).rotation, autoAlpha: (i) => pose(i).autoAlpha, duration: 1.4, stagger: 0.08, ease: "expo.out", scrollTrigger: { trigger: deck, start: "top 85%", once: true } });
+    const sc = $(".rv-score b", host), o = { v: 0 };
+    sc.textContent = "0.0";
+    G.to(o, { v: FL.rating, duration: 1.8, ease: "power3.out", onUpdate: () => (sc.textContent = o.v.toFixed(1)), scrollTrigger: { trigger: host, start: "top 80%", once: true } });
   }
