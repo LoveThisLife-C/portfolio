@@ -1092,10 +1092,10 @@ window.SITE.freelancer = {
   username: "FloatingFish29",
   name: "Christina",
   tagline: "Dream a life you love. I'll make it inevitable.",
-  location: "Long Beach, United States",
+  location: "Los Angeles",
   asOf: "Dec 2026",
   rating: 5.0,
-  reviews: 33,
+  top: 3, // Top 3% of freelancers on the platform
   /* full text of public Freelancer.com reviews (one spelling fix: “nailded” → “nailed”) */
   testimonials: [
     {"quote": "It doesn’t get any better than this. Her knowledge of the components was off the charts. She got everything working together in a few hours. I’d been working on it for two weeks (without success). I’m going to buy some lotto tickets now. Clearly, this is my lucky day.", "who": "Bkusens1", "where": "United States", "project": "SMHUB Zigbee2MQTT IR Setup", "stack": "IoT", "date": "Nov 2026"},
@@ -1105,7 +1105,6 @@ window.SITE.freelancer = {
     {"quote": "I asked for a Shopify website for a new apparel company and she nailed it!", "who": "BadEarl", "where": "United States", "project": "Shopify Fashion Store Setup", "stack": "E‑commerce", "date": "Sep 2026"},
     {"quote": "She jumped right on the task and had the issues fixed in quick order.", "who": "aetherly", "where": "United States", "project": "Fix Zapier Errors", "stack": "Automation", "date": "Oct 2026"},
   ],
-  jobs: 37,
   onTime: 100,
   onBudget: 100,
   completion: 100,

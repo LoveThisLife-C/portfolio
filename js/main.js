@@ -941,7 +941,7 @@
     const frontInfo = `
             <div class="fl-row"><span class="fl-logo"><img src="/images/fl-logo.svg" alt="" />freelancer</span><span class="fl-pref">${BADGE_ICON.preferred}Preferred</span></div>
             <div class="fl-id"><span class="label">Verified freelancer</span><b>${FL.name}</b><span class="fl-user">@${FL.username}</span><em>“${FL.tagline}”</em></div>
-            <div class="fl-row fl-bottom"><span>${stars(FL.rating)} <b class="fl-rate">${FL.rating.toFixed(1)}</b> · ${FL.reviews} reviews</span><span>${FL.location}</span></div>`;
+            <div class="fl-row fl-bottom"><span>${stars(FL.rating)} <b class="fl-rate">${FL.rating.toFixed(1)}</b> · Top ${FL.top}%</span><span>${FL.location}</span></div>`;
     root$.innerHTML = `
       <div class="fl-card-wrap" id="fl-card-wrap">
         <i class="fl-cast" aria-hidden="true"><i></i></i>
@@ -958,7 +958,7 @@
             <i class="fl-foil"></i>
             <span class="label">Track record · Freelancer.com</span>
             <ul class="fl-checks">${["Identity verified", "Payment verified", "Phone verified", "Email verified", "Preferred Freelancer SLA", "Foundation Shareholder"].map((t) => `<li>${t}</li>`).join("")}</ul>
-            <div class="fl-row fl-bottom"><span>${FL.jobs} jobs completed</span><span>${FL.onTime}% on time</span></div>
+            <div class="fl-row fl-bottom"><span>Top ${FL.top}% on Freelancer</span><span>${FL.onTime}% on time</span></div>
           </div>
         </div>
         <span class="fl-hint">${finePointer ? "Move to reveal · click to flip" : "Tap to flip"}</span>
@@ -968,7 +968,7 @@
         <h2 class="h2" data-words>A <em>preferred</em> freelancer, verified twice over.</h2>
         <p class="fl-lead">Christina works through Freelancer.com, so every project is covered by milestone payments, a written scope and a public track record. Start there, or send a brief below.</p>
         <ul class="fl-badges">${FL.badges.map((b) => `<li class="fl-badge fl-badge--${b.key}"><span class="fl-badge-ico">${BADGE_ICON[b.key]}</span><span><b>${b.name}</b><small>${b.note}</small></span></li>`).join("")}</ul>
-        <div class="fl-stats">${[[FL.rating, "", "Rating", 1], [FL.jobs, "", "Jobs completed", 0], [FL.onTime, "%", "On time", 0], [FL.onBudget, "%", "On budget", 0]].map(([n, u, l, d]) => `<div><strong><b data-fl-count="${n}" data-dec="${d}">${(motion ? 0 : n).toFixed(d)}</b>${u}</strong><span>${l}</span></div>`).join("")}</div>
+        <div class="fl-stats">${[[FL.rating, "", "Rating", 1, "", 0], [FL.top, "%", "Of all freelancers", 0, "Top ", 100], [FL.onTime, "%", "On time", 0, "", 0], [FL.onBudget, "%", "On budget", 0, "", 0]].map(([n, u, l, d, pre, from]) => `<div><strong>${pre ? `<i class="fl-pre">${pre}</i>` : ""}<b data-fl-count="${n}" data-from="${from}" data-dec="${d}">${(motion ? from : n).toFixed(d)}</b>${u}</strong><span>${l}</span></div>`).join("")}</div>
         <div class="fl-cta">
           <a class="btn" data-magnetic href="${FL.url}" target="_blank" rel="noopener"><span>View profile on Freelancer <span class="ico">↗</span></span></a>
           <a class="btn btn-ghost" data-magnetic href="#contact-form"><span>Write a brief</span></a>
@@ -984,7 +984,7 @@
     }
     // seal: rotating ring of credentials
     const seal = $("#fl-seal");
-    if (seal) seal.innerHTML = `<svg viewBox="0 0 200 200"><defs><path id="fl-ring" d="M100,100 m-78,0 a78,78 0 1,1 156,0 a78,78 0 1,1 -156,0"/></defs><text><textPath href="#fl-ring">Preferred ✦ Verified ✦ Shareholder ✦ ${FL.rating.toFixed(1)} ★ ✦ </textPath></text></svg><a class="fl-seal-core" href="${FL.url}" target="_blank" rel="noopener" aria-label="Open Freelancer profile">${BADGE_ICON.preferred}<span>${FL.rating.toFixed(1)}<i>★</i></span></a>`;
+    if (seal) seal.innerHTML = `<svg viewBox="0 0 200 200"><defs><path id="fl-ring" d="M100,100 m-78,0 a78,78 0 1,1 156,0 a78,78 0 1,1 -156,0"/></defs><text><textPath href="#fl-ring">Preferred ✦ Verified ✦ Top ${FL.top}% ✦ ${FL.rating.toFixed(1)} ★ ✦ </textPath></text></svg><a class="fl-seal-core" href="${FL.url}" target="_blank" rel="noopener" aria-label="Open Freelancer profile">${BADGE_ICON.preferred}<span>${FL.rating.toFixed(1)}<i>★</i></span></a>`;
 
     reviews(FL);
 
@@ -1024,7 +1024,7 @@
     G.fromTo(wrap, { rotationY: -70, rotationX: 24, y: 120, autoAlpha: 0 }, { rotationY: 0, rotationX: 0, y: 0, autoAlpha: 1, duration: 1.8, ease: "expo.out", delay: 0.3, scrollTrigger: { trigger: root$, start: "top 85%", once: true } });
     G.fromTo($$(".fl-badge", root$), { x: 60, autoAlpha: 0 }, { x: 0, autoAlpha: 1, duration: 1.2, stagger: 0.12, ease: "expo.out", clearProps: "transform", scrollTrigger: { trigger: $(".fl-badges", root$), start: "top 92%", once: true } });
     $$("[data-fl-count]", root$).forEach((b) => {
-      const o = { v: 0 }, n = +b.dataset.flCount, d = +b.dataset.dec;
+      const o = { v: +b.dataset.from || 0 }, n = +b.dataset.flCount, d = +b.dataset.dec;
       G.to(o, { v: n, duration: 2.2, ease: "power3.out", onUpdate: () => (b.textContent = o.v.toFixed(d)), scrollTrigger: { trigger: b, start: "top 90%", once: true } });
     });
     G.fromTo($$(".fl-stars b", root$), { clipPath: "inset(0 100% 0 0)" }, { clipPath: `inset(0 ${100 - (FL.rating / 5) * 100}% 0 0)`, duration: 2, ease: "power2.out", delay: 0.9 });
@@ -1041,13 +1041,13 @@
       <div class="rv-head">
         <span class="label">(ii) — Client reviews</span>
         <h2 class="h2" data-words>Five stars, <em>in their words.</em></h2>
-        <div class="rv-score"><b>${FL.rating.toFixed(1)}</b><span><i>★★★★★</i><small>${FL.reviews} reviews · ${FL.jobs} jobs on Freelancer</small></span></div>
+        <div class="rv-score"><b>${FL.rating.toFixed(1)}</b><span><i>★★★★★</i><small>Rated in the top ${FL.top}% of freelancers on Freelancer.com</small></span></div>
         <div class="rv-nav">
           <button class="rv-btn" type="button" data-rv="-1" aria-label="Previous review">←</button>
           <span class="rv-count"><b>01</b> / ${pad(T.length)}</span>
           <button class="rv-btn" type="button" data-rv="1" aria-label="Next review">→</button>
         </div>
-        <a class="rv-all" href="${FL.url}" target="_blank" rel="noopener">Read all ${FL.reviews} reviews on Freelancer ↗</a>
+        <a class="rv-all" href="${FL.url}" target="_blank" rel="noopener">Read her reviews on Freelancer ↗</a>
       </div>
       <div class="rv-deck" id="rv-deck" tabindex="0" aria-roledescription="carousel" aria-label="Client reviews — click, swipe or use arrow keys">
         ${T.map((t, i) => `<figure class="rv-card rv-c${i % 4}" data-len="${t.quote.length > 300 ? "xl" : t.quote.length > 150 ? "l" : "s"}">
