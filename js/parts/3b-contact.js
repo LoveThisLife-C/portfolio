@@ -10,15 +10,23 @@
     const root$ = $("#fl-root");
     if (!FL || !root$) return;
     const stars = (r) => `<span class="fl-stars" style="--r:${(r / 5) * 100}%" aria-label="${r} out of 5"><i>★★★★★</i><b>★★★★★</b></span>`;
-    root$.innerHTML = `
-      <div class="fl-card-wrap" id="fl-card-wrap">
-        <div class="fl-card" id="fl-card" tabindex="0" aria-label="Freelancer profile card — click to flip">
-          <div class="fl-face fl-front">
-            <i class="fl-foil"></i><i class="fl-glare"></i>
+    // the front face is drawn twice: a dim "ghost" print, and a vivid print seen only through a
+    // Freelancer-logo-shaped window that follows the pointer (and drifts on its own when idle)
+    const frontInfo = `
             <div class="fl-row"><span class="fl-logo"><img src="/images/fl-logo.svg" alt="" />freelancer</span><span class="fl-pref">${BADGE_ICON.preferred}Preferred</span></div>
             <div class="fl-id"><span class="label">Verified freelancer</span><b>${FL.name}</b><span class="fl-user">@${FL.username}</span><em>“${FL.tagline}”</em></div>
-            <div class="fl-row fl-bottom"><span>${stars(FL.rating)} <b class="fl-rate">${FL.rating.toFixed(1)}</b> · ${FL.reviews} reviews</span><span>${FL.location}</span></div>
-            <span class="fl-chip" aria-hidden="true"></span>
+            <div class="fl-row fl-bottom"><span>${stars(FL.rating)} <b class="fl-rate">${FL.rating.toFixed(1)}</b> · ${FL.reviews} reviews</span><span>${FL.location}</span></div>`;
+    root$.innerHTML = `
+      <div class="fl-card-wrap" id="fl-card-wrap">
+        <i class="fl-cast" aria-hidden="true"><i></i></i>
+        <i class="fl-ground" aria-hidden="true"><i></i></i>
+        <div class="fl-card" id="fl-card" tabindex="0" aria-label="Freelancer profile card — click to flip">
+          <div class="fl-face fl-front">
+            <i class="fl-mark" aria-hidden="true"></i>
+            <div class="fl-layer fl-ghost">${frontInfo}</div>
+            <i class="fl-lsh" aria-hidden="true"><i></i></i>
+            <div class="fl-layer fl-reveal" aria-hidden="true">${frontInfo}</div>
+            <i class="fl-glare"></i>
           </div>
           <div class="fl-face fl-back">
             <i class="fl-foil"></i>
@@ -27,7 +35,7 @@
             <div class="fl-row fl-bottom"><span>${FL.jobs} jobs completed</span><span>${FL.onTime}% on time</span></div>
           </div>
         </div>
-        <span class="fl-hint">Tilt · click to flip</span>
+        <span class="fl-hint">${finePointer ? "Move to reveal · click to flip" : "Tap to flip"}</span>
       </div>
       <div class="fl-copy">
         <span class="label">(i) — Hire on Freelancer</span>
@@ -58,15 +66,34 @@
     const flip = () => card.classList.toggle("is-flipped");
     card.addEventListener("click", flip);
     card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } });
+    // logo window: L = window centre in card fractions; drives the mask, its shadow and the cast logo
+    const L = { x: 0.62, y: 0.5 }, cast = $(".fl-cast", wrap);
+    const paint = () => {
+      const w = card.offsetWidth, h = card.offsetHeight, s = w * 0.66;
+      card.style.setProperty("--ls", `${s}px`);
+      card.style.setProperty("--lx", `${L.x * w - s / 2}px`);
+      card.style.setProperty("--ly", `${L.y * h - s / 2}px`);
+      card.style.setProperty("--mx", `${L.x * 100}%`); card.style.setProperty("--my", `${L.y * 100}%`); card.style.setProperty("--ang", `${L.x * 220 + L.y * 120}deg`);
+      if (motion) G.set(cast, { x: -(L.x - 0.5) * 110, y: -(L.y - 0.5) * 60 + 20, z: -160, rotation: (L.x - 0.5) * -12 });
+    };
+    paint();
+    window.addEventListener("resize", paint);
     if (!motion) return;
-    if (finePointer) {
+    const idle = G.timeline({ repeat: -1, defaults: { duration: 2.6, ease: "sine.inOut" }, onUpdate: paint })
+      .to(L, { x: 0.3, y: 0.35 }).to(L, { x: 0.55, y: 0.7 }).to(L, { x: 0.78, y: 0.3 }).to(L, { x: 0.62, y: 0.5 });
+    {
       const rx = G.quickTo(wrap, "rotationX", { duration: 0.9, ease: "power3" }), ry = G.quickTo(wrap, "rotationY", { duration: 0.9, ease: "power3" });
+      const lx = G.quickTo(L, "x", { duration: 0.5, ease: "power3", onUpdate: paint }), ly = G.quickTo(L, "y", { duration: 0.5, ease: "power3", onUpdate: paint });
+      const mouse = (e) => e.pointerType === "mouse" || e.pointerType === "pen";
+      wrap.addEventListener("pointerenter", (e) => { if (mouse(e)) idle.pause(); });
       wrap.addEventListener("pointermove", (e) => {
-        const r = wrap.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-        ry((x - 0.5) * 22); rx(-(y - 0.5) * 16);
-        card.style.setProperty("--mx", `${x * 100}%`); card.style.setProperty("--my", `${y * 100}%`); card.style.setProperty("--ang", `${x * 180 + y * 90}deg`);
+        if (!mouse(e)) return;
+        idle.pause();
+        const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+        ry((x - 0.5) * 18); rx(-(y - 0.5) * 12);
+        lx(G.utils.clamp(-0.1, 1.1, card.classList.contains("is-flipped") ? 1 - x : x)); ly(G.utils.clamp(-0.1, 1.1, y));
       });
-      wrap.addEventListener("pointerleave", () => { rx(0); ry(0); });
+      wrap.addEventListener("pointerleave", (e) => { if (!mouse(e)) return; rx(0); ry(0); G.delayedCall(1.2, () => { if (!wrap.matches(":hover")) G.to(L, { x: 0.62, y: 0.5, duration: 1.2, ease: "power2.inOut", onUpdate: paint, onComplete: () => idle.restart() }); }); });
     }
     G.fromTo(wrap, { rotationY: -70, rotationX: 24, y: 120, autoAlpha: 0 }, { rotationY: 0, rotationX: 0, y: 0, autoAlpha: 1, duration: 1.8, ease: "expo.out", delay: 0.3, scrollTrigger: { trigger: root$, start: "top 85%", once: true } });
     G.fromTo($$(".fl-badge", root$), { x: 60, autoAlpha: 0 }, { x: 0, autoAlpha: 1, duration: 1.2, stagger: 0.12, ease: "expo.out", clearProps: "transform", scrollTrigger: { trigger: $(".fl-badges", root$), start: "top 92%", once: true } });
@@ -97,7 +124,7 @@
         <a class="rv-all" href="${FL.url}" target="_blank" rel="noopener">Read all ${FL.reviews} reviews on Freelancer ↗</a>
       </div>
       <div class="rv-deck" id="rv-deck" tabindex="0" aria-roledescription="carousel" aria-label="Client reviews — click, swipe or use arrow keys">
-        ${T.map((t, i) => `<figure class="rv-card rv-c${i % 4}">
+        ${T.map((t, i) => `<figure class="rv-card rv-c${i % 4}" data-len="${t.quote.length > 300 ? "xl" : t.quote.length > 150 ? "l" : "s"}">
           <span class="rv-mark" aria-hidden="true">“</span>
           <div class="rv-top"><span class="rv-stars" aria-label="5 stars">★★★★★</span><span class="rv-tag">${t.stack}</span></div>
           <blockquote>${t.quote}</blockquote>

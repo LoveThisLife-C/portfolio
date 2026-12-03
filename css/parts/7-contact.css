@@ -143,3 +143,33 @@
 @media (prefers-reduced-motion: reduce) { .fl-badge--preferred .fl-badge-ico img { animation: none; } }
 .rv-card > * { transition: opacity .5s; }
 .rv-card[aria-hidden="true"] > * { opacity: 0; }
+
+/* ===== v14 card: wing-cut silhouette + Freelancer-logo reveal window ===== */
+.fl-card { --cut: clamp(34px, 4.4vw, 62px); --ls: 360px; --lx: 0px; --ly: 0px; }
+.fl-face { border-radius: 0; box-shadow: none; clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); }
+.fl-front { padding: 0; display: block; background: linear-gradient(150deg, #1c1d22, #0a0a0b 55%, #111318); }
+.fl-layer { position: absolute; inset: 0; padding: 6% 8% 6% 7%; display: grid; grid-template-rows: auto 1fr auto; }
+.fl-ghost { opacity: .42; filter: grayscale(1); }
+.fl-reveal, .fl-lsh i, .fl-cast i { -webkit-mask-image: url(/images/fl-logo.svg); mask-image: url(/images/fl-logo.svg); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.fl-reveal { background: radial-gradient(60% 70% at var(--mx) var(--my), rgba(255,255,255,.22), transparent 70%), conic-gradient(from var(--ang) at var(--mx) var(--my), #0a6fd6, #4b2bd9, #b0103a, #d4560a, #0a6fd6); -webkit-mask-size: var(--ls) var(--ls); mask-size: var(--ls) var(--ls); -webkit-mask-position: var(--lx) var(--ly); mask-position: var(--lx) var(--ly); }
+.fl-reveal .fl-id .label, .fl-reveal .fl-user, .fl-reveal .fl-bottom { color: #fff; }
+.fl-reveal .fl-id b { text-shadow: 0 2px 18px rgba(0,0,0,.25); }
+.fl-reveal .fl-bottom { border-color: rgba(255,255,255,.5); }
+.fl-lsh { position: absolute; inset: 0; filter: blur(10px); opacity: .9; pointer-events: none; }
+.fl-lsh i { position: absolute; inset: 0; background: #000; -webkit-mask-size: var(--ls) var(--ls); mask-size: var(--ls) var(--ls); -webkit-mask-position: calc(var(--lx) + 18px) calc(var(--ly) + 26px); mask-position: calc(var(--lx) + 18px) calc(var(--ly) + 26px); }
+.fl-mark { position: absolute; right: -14%; bottom: -34%; width: 78%; aspect-ratio: 1; background: url(/images/fl-logo.svg) center / contain no-repeat; opacity: .05; pointer-events: none; }
+.fl-back::after { content: ""; position: absolute; right: -12%; bottom: -30%; width: 70%; aspect-ratio: 1; background: url(/images/fl-logo.svg) center / contain no-repeat; opacity: .06; pointer-events: none; }
+.fl-glare { mix-blend-mode: soft-light; }
+.fl-card:focus-visible { box-shadow: none; }
+.fl-card:focus-visible ~ .fl-hint { color: var(--red); }
+/* soft card-shaped shadow on the floor, and a big logo shadow cast behind the card */
+.fl-ground { position: absolute; left: 50%; top: 0; width: min(100%, 560px); aspect-ratio: 1.586; translate: -50% 0; transform: translate3d(0, 46px, -60px) scale(.9); filter: blur(26px); opacity: .5; pointer-events: none; }
+.fl-ground i { position: absolute; inset: 0; background: #000; clip-path: polygon(0 0, 90% 0, 100% 14%, 100% 100%, 10% 100%, 0 86%); }
+.fl-cast { position: absolute; left: 50%; top: -18%; width: min(86%, 480px); aspect-ratio: 1; margin-left: calc(min(86%, 480px) / -2); filter: blur(7px); opacity: .2; pointer-events: none; }
+.fl-cast i { position: absolute; inset: 0; background: linear-gradient(135deg, #0a2a5e, #29b2fe); -webkit-mask-size: contain; mask-size: contain; -webkit-mask-position: center; mask-position: center; }
+.fl-card { z-index: 1; }
+.rv-card[data-len="s"] blockquote { font-size: clamp(26px, 2.6vw, 44px); line-height: 1.1; }
+.rv-card[data-len="l"] blockquote { font-size: clamp(18px, 1.55vw, 25px); line-height: 1.3; }
+.rv-card[data-len="xl"] blockquote { font-size: clamp(16px, 1.22vw, 20px); line-height: 1.42; letter-spacing: -.012em; }
+.fl-reveal .fl-id b, .fl-reveal .fl-id em, .fl-reveal .fl-row { text-shadow: 0 1px 12px rgba(0,0,0,.35); }
+.fl-cast { top: -30%; width: min(112%, 640px); margin-left: calc(min(112%, 640px) / -2); opacity: .3; filter: blur(5px); }
