@@ -347,7 +347,13 @@
     if (motion) G.from(chars, { yPercent: 100, rotationX: -80, transformPerspective: 800, duration: 1.4, ease: "expo.out", stagger: 0.04, scrollTrigger: { trigger: mark, start: "top 95%", once: true } });
   }
 
-  /* ---------------- opening: lookbook runway → full-bleed → curtain lift ---------------- */
+  /* ---------------- opening: 3D fashion helix → burst → full-bleed → curtain lift ---------------- */
+  const PL_LOOKS = [
+    "1511499767150-a48a237f0083", "1543163521-1bf539c55dd2", "1515562141207-7a88fb7ce338", "1551028719-00167b16eac5",
+    "1566150905458-1bf1fc113f0d", "1523275335684-37898b6baf30", "1560343090-f0409e92791a", "1434389677669-e08b4cac3105",
+    "1586023492125-27b2c045efd7", "1505740420928-5e560c06d30e", "1610701596007-11502861dcfa",
+  ];
+  const PL_HERO = "1567401893414-76b7b1e5a7a5"; // boutique rails, merchandised by colour
   function preloader(done) {
     const pl = $("#pl");
     const finish = () => { root.classList.remove("is-loading"); done(); };
@@ -355,10 +361,13 @@
     const forced = /[?&]intro\b/.test(location.search);
     if (!motion || (sessionStorage.getItem("ltl-seen") && !forced)) { pl.remove(); return finish(); }
     sessionStorage.setItem("ltl-seen", "1");
-    const S = STACKS.slice(0, 6);
-    const word = "lovethislife";
+    const U = window.UNSPLASH, S = STACKS.slice(0, 6), word = "lovethislife";
+    const small = innerWidth < 760;
+    const w = small ? innerWidth * 0.32 : Math.min(innerWidth * 0.155, 260), h = w * 1.36;
+    const n = PL_LOOKS.length, R = w * (small ? 1.95 : 2.25), rise = h * 0.16;
     pl.innerHTML = `
-      <div class="pl-frames">${S.map((s, i) => `<figure class="pl-frame" style="--i:${i}"><i style="background-image:url('${s.image}')"></i><figcaption><span>${pad(i + 1, 2)}</span>${s.short}</figcaption></figure>`).join("")}</div>
+      <div class="pl-scene"><div class="pl-ring">${PL_LOOKS.map((id, i) => `<div class="pl-p" style="--i:${i}"><figure class="pl-pi"><img src="${U(id, 520)}" alt="" decoding="async" /><figcaption>${pad(i + 1, 2)}</figcaption></figure></div>`).join("")}</div></div>
+      <div class="pl-hero"><img src="${U(PL_HERO, 2000)}" alt="" decoding="async" /></div>
       <div class="pl-word" aria-hidden="true"><span class="pl-word-in">${[...word].map((c) => `<b>${c}</b>`).join("")}<b class="pl-dot">.</b></span></div>
       <div class="pl-hud">
         <div class="pl-row"><span class="pl-term"><em>$</em> <span class="pl-type"></span><u></u></span><span>Software studio — Los Angeles</span></div>
@@ -368,50 +377,51 @@
           <span class="pl-line"><i data-pl-bar></i></span>
         </div>
       </div>`;
-    const frames = $$(".pl-frame", pl), letters = $$(".pl-word b", pl), count = $("[data-pl-count]", pl), bar = $("[data-pl-bar]", pl);
-    const type = $(".pl-type", pl), tick = $(".pl-tick", pl);
+    const ring = $(".pl-ring", pl), outers = $$(".pl-p", pl), inners = $$(".pl-pi", pl), hero = $(".pl-hero", pl);
+    const letters = $$(".pl-word b", pl), count = $("[data-pl-count]", pl), bar = $("[data-pl-bar]", pl), type = $(".pl-type", pl), tick = $(".pl-tick", pl);
     const cmd = "ltl ship --stacks 6", c = { v: 0 }, t = { n: 0 };
-    const small = innerWidth < 760;
-    const fw = small ? innerWidth * 0.62 : Math.min(innerWidth * 0.24, 420), fh = fw * 1.32;
-    G.set(frames, { width: fw, height: fh, xPercent: -50, yPercent: -50, left: "50%", top: "50%" });
-    G.set(frames, { clipPath: "inset(100% 0% 0% 0%)" });
-    G.set($$(".pl-frame i", pl), { scale: 1.35 });
-    G.set(letters, { yPercent: 115 });
+    G.set(inners, { width: w, height: h, x: -w / 2, y: (i) => -h / 2 + (i - (n - 1) / 2) * rise, z: R, autoAlpha: 0, scaleY: 0.2, transformOrigin: "50% 100%" });
+    G.set(outers, { rotationY: (i) => (360 / n) * i });
+    G.set(ring, { z: -2600, rotationY: -220, rotationX: 22 });
+    G.set(hero, { clipPath: "inset(50% 50% 50% 50%)" });
+    G.set($("img", hero), { scale: 1.45 });
+    G.set(letters, { yPercent: 70, rotationX: -95, z: -120, autoAlpha: 0, transformPerspective: 900, transformOrigin: "50% 100% -40px" });
     let called = false;
     // boot work (ScrollTrigger refresh, image decode) can stall the thread; with lag smoothing off for
     // Lenis the intro would jump ahead, so smooth lag during the opening and restore it after
     G.ticker.lagSmoothing(250, 33);
     const go = () => { if (!called) { called = true; G.ticker.lagSmoothing(0); finish(); } };
-    const step = 0.3, n = frames.length;
+    const SPIN = 2.5, end = 0.2 + SPIN;
     const tl = G.timeline({ paused: true, defaults: { ease: "expo.out" } });
     tl.to(t, { n: cmd.length, duration: 0.7, ease: "none", onUpdate: () => (type.textContent = cmd.slice(0, Math.round(t.n))) }, 0.1)
-      .to(letters, { yPercent: 0, duration: 1.1, stagger: 0.035 }, 0.15)
-      .to(c, { v: 100, duration: 0.45 + n * step, ease: "power1.inOut", onUpdate: () => { count.textContent = pad(c.v, 3); bar.style.transform = `scaleX(${c.v / 100})`; } }, 0.3);
-    frames.forEach((f, i) => {
-      const at = 0.35 + i * step, rot = i === n - 1 ? 0 : (i % 2 ? 1 : -1) * (2 + (i % 3) * 1.6);
-      tl.to(f, { clipPath: "inset(0% 0% 0% 0%)", rotation: rot, x: i === n - 1 ? 0 : (i % 2 ? 1 : -1) * fw * 0.06, duration: 0.7 }, at)
-        .to(f.firstElementChild, { scale: 1, duration: 1.1 }, at)
-        .to(tick, { yPercent: -(100 / (n + 1)) * i, duration: 0.45, ease: "power3.inOut" }, at);
-    });
-    const end = 0.35 + n * step + 0.25, last = frames[n - 1];
-    tl.to(tick, { yPercent: -(100 / (n + 1)) * n, duration: 0.45, ease: "power3.inOut" }, end - 0.2)
-      .add(() => pl.classList.add("is-done"), end - 0.2)
-      // last look blows up to full-bleed, the others fall away
-      .to(frames.slice(0, -1), { autoAlpha: 0, scale: 0.9, duration: 0.5, ease: "power2.in" }, end)
-      .to(last, { width: innerWidth, height: innerHeight, rotation: 0, x: 0, duration: 1.1, ease: "expo.inOut" }, end)
-      .to($("figcaption", last), { autoAlpha: 0, duration: 0.3 }, end)
-      .to(letters, { yPercent: -115, duration: 0.8, stagger: 0.025, ease: "power3.in" }, end + 0.55)
-      .to($(".pl-hud", pl), { autoAlpha: 0, duration: 0.4 }, end + 0.6)
-      .add(go, end + 1.05)
+      // camera flies in while the helix turns and levels out
+      .to(ring, { z: -260, duration: SPIN, ease: "power3.out" }, 0.1)
+      .to(ring, { rotationY: 200, duration: SPIN + 0.3, ease: "power2.inOut" }, 0.1)
+      .to(ring, { rotationX: -8, duration: SPIN, ease: "power2.inOut" }, 0.1)
+      .to(inners, { autoAlpha: 1, scaleY: 1, duration: 0.9, stagger: { each: 0.07, from: "center" } }, 0.2)
+      .to(letters, { yPercent: 0, rotationX: 0, z: 0, autoAlpha: 1, duration: 1.2, stagger: 0.045 }, 0.45)
+      .to(c, { v: 100, duration: SPIN - 0.1, ease: "power1.inOut", onUpdate: () => { count.textContent = pad(c.v, 3); bar.style.transform = `scaleX(${c.v / 100})`; } }, 0.25);
+    S.forEach((_, i) => tl.to(tick, { yPercent: -(100 / (S.length + 1)) * (i + 1), duration: 0.4, ease: "power3.inOut" }, 0.5 + i * ((SPIN - 0.6) / S.length)));
+    tl.add(() => pl.classList.add("is-done"), end - 0.1)
+      // burst: every panel flies outward past the camera
+      .to(inners, { z: R * 4.2, y: (i) => (i - (n - 1) / 2) * rise * 6, rotationX: (i) => (i % 2 ? 1 : -1) * 40, autoAlpha: 0, duration: 1.05, ease: "power3.in", stagger: { each: 0.025, from: "random" } }, end)
+      .to(ring, { rotationY: "+=70", duration: 1.1, ease: "power2.in" }, end)
+      // the boutique opens from a slit to full-bleed
+      .to(hero, { clipPath: "inset(49% 18% 49% 18%)", duration: 0.45, ease: "power3.out" }, end + 0.35)
+      .to(hero, { clipPath: "inset(0% 0% 0% 0%)", duration: 1, ease: "expo.inOut" }, end + 0.7)
+      .to($("img", hero), { scale: 1, duration: 1.6, ease: "expo.out" }, end + 0.7)
+      .to(letters, { rotationX: 95, yPercent: -60, z: 160, autoAlpha: 0, duration: 0.75, stagger: 0.03, ease: "power3.in" }, end + 0.95)
+      .to($(".pl-hud", pl), { autoAlpha: 0, duration: 0.4 }, end + 1.0)
+      .add(go, end + 1.6)
       // curtain lift with a curved hem
-      .to(pl, { yPercent: -100, duration: 1.25, ease: "expo.inOut" }, end + 1.05)
-      .to(pl, { borderBottomLeftRadius: "50% 22vh", borderBottomRightRadius: "50% 22vh", duration: 0.6, ease: "power2.in" }, end + 1.05)
-      .to(pl, { borderBottomLeftRadius: "50% 0vh", borderBottomRightRadius: "50% 0vh", duration: 0.65, ease: "power2.out" }, end + 1.65)
+      .to(pl, { yPercent: -100, duration: 1.25, ease: "expo.inOut" }, end + 1.6)
+      .to(pl, { borderBottomLeftRadius: "50% 22vh", borderBottomRightRadius: "50% 22vh", duration: 0.6, ease: "power2.in" }, end + 1.6)
+      .to(pl, { borderBottomLeftRadius: "50% 0vh", borderBottomRightRadius: "50% 0vh", duration: 0.65, ease: "power2.out" }, end + 2.2)
       .add(() => pl.remove());
     requestAnimationFrame(() => requestAnimationFrame(() => tl.play()));
     // skip on click / key, and a background-tab safety net
     const skip = () => { if (tl.time() < end) tl.seek(end); };
     pl.addEventListener("click", skip);
     addEventListener("keydown", skip, { once: true });
-    setTimeout(() => { if (!called) tl.progress(1); }, 9000);
+    setTimeout(() => { if (!called) tl.progress(1); }, 10000);
   }
