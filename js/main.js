@@ -347,32 +347,73 @@
     if (motion) G.from(chars, { yPercent: 100, rotationX: -80, transformPerspective: 800, duration: 1.4, ease: "expo.out", stagger: 0.04, scrollTrigger: { trigger: mark, start: "top 95%", once: true } });
   }
 
-  /* ---------------- preloader: count, fill, hinge open ---------------- */
+  /* ---------------- opening: lookbook runway → full-bleed → curtain lift ---------------- */
   function preloader(done) {
     const pl = $("#pl");
     const finish = () => { root.classList.remove("is-loading"); done(); };
     if (!pl) return finish();
-    if (!motion || sessionStorage.getItem("ltl-seen")) { pl.remove(); return finish(); }
+    const forced = /[?&]intro\b/.test(location.search);
+    if (!motion || (sessionStorage.getItem("ltl-seen") && !forced)) { pl.remove(); return finish(); }
     sessionStorage.setItem("ltl-seen", "1");
-    const count = $("[data-pl-count]", pl), bar = $("[data-pl-bar]", pl), fill = $(".pl-name-fill", pl);
-    const c = { v: 0 };
+    const S = STACKS.slice(0, 6);
+    const word = "lovethislife";
+    pl.innerHTML = `
+      <div class="pl-frames">${S.map((s, i) => `<figure class="pl-frame" style="--i:${i}"><i style="background-image:url('${s.image}')"></i><figcaption><span>${pad(i + 1, 2)}</span>${s.short}</figcaption></figure>`).join("")}</div>
+      <div class="pl-word" aria-hidden="true"><span class="pl-word-in">${[...word].map((c) => `<b>${c}</b>`).join("")}<b class="pl-dot">.</b></span></div>
+      <div class="pl-hud">
+        <div class="pl-row"><span class="pl-term"><em>$</em> <span class="pl-type"></span><u></u></span><span>Software studio — Los Angeles</span></div>
+        <div class="pl-row pl-row--foot">
+          <span class="pl-num"><b data-pl-count>000</b><small>%</small></span>
+          <span class="pl-ticker"><span class="pl-tick">${S.map((s) => `<i>${s.short}</i>`).join("")}<i>Ready to ship</i></span></span>
+          <span class="pl-line"><i data-pl-bar></i></span>
+        </div>
+      </div>`;
+    const frames = $$(".pl-frame", pl), letters = $$(".pl-word b", pl), count = $("[data-pl-count]", pl), bar = $("[data-pl-bar]", pl);
+    const type = $(".pl-type", pl), tick = $(".pl-tick", pl);
+    const cmd = "ltl ship --stacks 6", c = { v: 0 }, t = { n: 0 };
+    const small = innerWidth < 760;
+    const fw = small ? innerWidth * 0.62 : Math.min(innerWidth * 0.24, 420), fh = fw * 1.32;
+    G.set(frames, { width: fw, height: fh, xPercent: -50, yPercent: -50, left: "50%", top: "50%" });
+    G.set(frames, { clipPath: "inset(100% 0% 0% 0%)" });
+    G.set($$(".pl-frame i", pl), { scale: 1.35 });
+    G.set(letters, { yPercent: 115 });
     let called = false;
-    const go = () => { if (!called) { called = true; finish(); } };
-    const tl = G.timeline();
-    tl.to(c, {
-      v: 100, duration: 1.7, ease: "power2.inOut",
-      onUpdate: () => {
-        count.textContent = pad(c.v, 3);
-        bar.style.transform = `scaleX(${c.v / 100})`;
-        fill.style.clipPath = `inset(${100 - c.v}% 0 0 0)`;
-      },
-    })
-      .to($(".pl-inner", pl), { autoAlpha: 0, y: -30, duration: 0.5, ease: "power2.in" }, "+=0.15")
-      .add(go, "-=0.15")
-      .to($(".pl-top", pl), { rotationX: 100, yPercent: -40, duration: 1.4, ease: "expo.inOut" }, "<")
-      .to($(".pl-bottom", pl), { rotationX: -100, yPercent: 40, duration: 1.4, ease: "expo.inOut" }, "<")
+    // boot work (ScrollTrigger refresh, image decode) can stall the thread; with lag smoothing off for
+    // Lenis the intro would jump ahead, so smooth lag during the opening and restore it after
+    G.ticker.lagSmoothing(250, 33);
+    const go = () => { if (!called) { called = true; G.ticker.lagSmoothing(0); finish(); } };
+    const step = 0.3, n = frames.length;
+    const tl = G.timeline({ paused: true, defaults: { ease: "expo.out" } });
+    tl.to(t, { n: cmd.length, duration: 0.7, ease: "none", onUpdate: () => (type.textContent = cmd.slice(0, Math.round(t.n))) }, 0.1)
+      .to(letters, { yPercent: 0, duration: 1.1, stagger: 0.035 }, 0.15)
+      .to(c, { v: 100, duration: 0.45 + n * step, ease: "power1.inOut", onUpdate: () => { count.textContent = pad(c.v, 3); bar.style.transform = `scaleX(${c.v / 100})`; } }, 0.3);
+    frames.forEach((f, i) => {
+      const at = 0.35 + i * step, rot = i === n - 1 ? 0 : (i % 2 ? 1 : -1) * (2 + (i % 3) * 1.6);
+      tl.to(f, { clipPath: "inset(0% 0% 0% 0%)", rotation: rot, x: i === n - 1 ? 0 : (i % 2 ? 1 : -1) * fw * 0.06, duration: 0.7 }, at)
+        .to(f.firstElementChild, { scale: 1, duration: 1.1 }, at)
+        .to(tick, { yPercent: -(100 / (n + 1)) * i, duration: 0.45, ease: "power3.inOut" }, at);
+    });
+    const end = 0.35 + n * step + 0.25, last = frames[n - 1];
+    tl.to(tick, { yPercent: -(100 / (n + 1)) * n, duration: 0.45, ease: "power3.inOut" }, end - 0.2)
+      .add(() => pl.classList.add("is-done"), end - 0.2)
+      // last look blows up to full-bleed, the others fall away
+      .to(frames.slice(0, -1), { autoAlpha: 0, scale: 0.9, duration: 0.5, ease: "power2.in" }, end)
+      .to(last, { width: innerWidth, height: innerHeight, rotation: 0, x: 0, duration: 1.1, ease: "expo.inOut" }, end)
+      .to($("figcaption", last), { autoAlpha: 0, duration: 0.3 }, end)
+      .to(letters, { yPercent: -115, duration: 0.8, stagger: 0.025, ease: "power3.in" }, end + 0.55)
+      .to($(".pl-hud", pl), { autoAlpha: 0, duration: 0.4 }, end + 0.6)
+      .add(go, end + 1.05)
+      // curtain lift with a curved hem
+      .to(pl, { yPercent: -100, duration: 1.25, ease: "expo.inOut" }, end + 1.05)
+      .to(pl, { borderBottomLeftRadius: "50% 22vh", borderBottomRightRadius: "50% 22vh", duration: 0.6, ease: "power2.in" }, end + 1.05)
+      .to(pl, { borderBottomLeftRadius: "50% 0vh", borderBottomRightRadius: "50% 0vh", duration: 0.65, ease: "power2.out" }, end + 1.65)
       .add(() => pl.remove());
-    setTimeout(() => { if (!called) tl.progress(1); }, 6000); // background-tab safety
+    requestAnimationFrame(() => requestAnimationFrame(() => tl.play()));
+    // skip on click / key, and a background-tab safety net
+    const skip = () => { if (tl.time() < end) tl.seek(end); };
+    pl.addEventListener("click", skip);
+    addEventListener("keydown", skip, { once: true });
+    setTimeout(() => { if (!called) tl.progress(1); }, 9000);
   }
 
   /* ================= HOME: hero ================= */
