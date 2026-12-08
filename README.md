@@ -60,3 +60,21 @@ Previous versions: `../site-backup-v4/`.
 ## v10 — IoT stack + depth flythrough
 - New stack `iot` (IoT & Embedded Systems): data block at the end of `js/data.js`, page at `/iot/`, dashboard screenshots `images/product-iot-*.jpg` (rendered from an HTML mockup).
 - (07) In the world: `places()` is now a pinned fly-through — 13 tiles float in 3D depth and pass the camera as you scroll; CSS in `css/parts/6-places.css`. Mobile/reduced motion falls back to a grid.
+
+## Visitor alerts (Telegram)
+
+`js/track.js` (on every page) → `api/track.js` (Vercel function) → Telegram.
+A new visit sends an alert (location, time, source, device); the same message is edited as
+they browse (pages + time on each) and ends with where they left. `api/report.js` sends a
+summary of both sites every day at 13:00 UTC (5 AM PST) via the cron in `vercel.json`.
+
+Vercel → Project → Settings → Environment Variables (same values on both projects):
+
+| Name | Value |
+| --- | --- |
+| `TELEGRAM_BOT_TOKEN` | from @BotFather |
+| `TELEGRAM_CHAT_ID` | your chat id |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | one free Upstash Redis DB shared by both sites |
+| `CRON_SECRET` | any long random string |
+
+Test the report: `https://lovethislife.studio/api/report?key=CRON_SECRET&dry=1`
