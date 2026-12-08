@@ -121,23 +121,21 @@ html[data-theme="light"] .h2 em, html[data-theme="light"] .row-title em { color:
 
 .scroll-progress { position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 150; background: var(--red); transform-origin: left; transform: scaleX(0); }
 
-/* ---------- opening (lookbook runway → full-bleed → curtain) ---------- */
-.pl { position: fixed; inset: 0; z-index: 120; background: var(--ink); color: var(--bone); overflow: hidden; cursor: pointer; will-change: transform; }
-.pl { background: radial-gradient(120% 90% at 50% 40%, #1b1b1f, #070708 70%); }
-.pl-scene { position: absolute; inset: 0; perspective: 1100px; perspective-origin: 50% 46%; overflow: hidden; }
-.pl-ring { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
-.pl-p { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
-.pl-pi { position: absolute; left: 0; top: 0; margin: 0; overflow: hidden; border-radius: 4px; background: #222; box-shadow: 0 30px 60px -20px rgba(0,0,0,.8); will-change: transform, opacity; }
-.pl-pi img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.pl-pi::after { content: ""; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(255,255,255,.18), transparent 40%, rgba(0,0,0,.25)); pointer-events: none; }
-.pl-pi figcaption { position: absolute; left: 8px; top: 8px; font: 600 10px ui-monospace, Menlo, monospace; color: #fff; background: rgba(11,11,11,.55); padding: 2px 5px; z-index: 1; }
-.pl-hero { position: absolute; inset: 0; overflow: hidden; z-index: 1; }
-.pl-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.pl-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.25), transparent 30%, transparent 70%, rgba(0,0,0,.35)); }
-.pl-word { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; mix-blend-mode: difference; color: #fff; z-index: 2; }
-.pl-word-in { display: flex; perspective: 900px; padding: .06em .04em .12em; font-weight: 800; letter-spacing: -.06em; line-height: .9; font-size: clamp(56px, 14.5vw, 270px); white-space: nowrap; }
+/* ---------- opening (source compiles into the wordmark → render scan → 12-column grid lifts) ---------- */
+.pl { position: fixed; inset: 0; z-index: 120; color: var(--bone); overflow: hidden; cursor: pointer; background: transparent; }
+.pl-cols { position: absolute; inset: 0; display: flex; }
+.pl-col { position: relative; flex: 1; background: #0b0b0b; box-shadow: inset -1px 0 rgba(245,245,243,.045); will-change: transform; }
+.pl-col::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--red); opacity: 0; transition: opacity .2s; }
+.pl.is-lift .pl-col::after { opacity: 1; }
+.pl-col span { position: absolute; left: 8px; top: 7px; font: 500 9px ui-monospace, Menlo, monospace; letter-spacing: .08em; color: rgba(245,245,243,.2); }
+.pl-cv { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+.pl-word { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; color: #fff; z-index: 2; }
+.pl-word-in { display: block; perspective: 900px; padding: .06em .04em .12em; font-weight: 800; letter-spacing: -.06em; line-height: .9; font-size: clamp(56px, 14.5vw, 270px); white-space: nowrap; }
 .pl-word b { display: inline-block; font-weight: inherit; }
 .pl-word .pl-dot { color: var(--red); }
+.pl-base { display: inline-block; width: 0; height: 0; }
+.pl-done { position: absolute; left: 0; right: 0; z-index: 3; text-align: center; font: 500 12px ui-monospace, Menlo, monospace; color: rgba(245,245,243,.62); visibility: hidden; pointer-events: none; }
+.pl-done em { font-style: normal; color: var(--red); margin-right: 4px; }
 .pl-hud { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 26px var(--pad); z-index: 3; pointer-events: none; }
 .pl-row { display: flex; justify-content: space-between; align-items: center; gap: 20px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: rgba(245,245,243,.6); }
 .pl-term { font: 500 13px ui-monospace, Menlo, monospace; letter-spacing: 0; text-transform: none; color: var(--bone); }
@@ -151,6 +149,8 @@ html[data-theme="light"] .h2 em, html[data-theme="light"] .row-title em { color:
 .pl-ticker { height: 1.3em; overflow: hidden; font-size: clamp(14px, 1.3vw, 20px); letter-spacing: .02em; text-transform: none; color: var(--bone); flex: 1; text-align: center; }
 .pl-tick { display: flex; flex-direction: column; }
 .pl-tick i { font-style: normal; height: 1.3em; line-height: 1.3em; }
+.pl-tick i em { font-style: normal; color: var(--red); margin-right: .45em; }
+.pl-tick i small { margin-left: .6em; font: 500 .62em ui-monospace, Menlo, monospace; color: rgba(245,245,243,.45); }
 .pl-tick i:last-child { color: var(--red); }
 .pl-line { width: min(28vw, 360px); height: 1px; background: rgba(245,245,243,.16); margin-bottom: 12px; }
 .pl-line i { display: block; height: 100%; background: var(--red); transform-origin: 0; transform: scaleX(0); }
