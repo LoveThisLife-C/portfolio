@@ -1124,7 +1124,8 @@ window.SITE.freelancer = {
   const C = (r, t, d, tags, q) => ({ kind: "client", r, t, d, tags, q });
   const F = (t, d, tags) => ({ kind: "portfolio", t, d, tags });
   const S = (t, d, tags) => ({ kind: "concept", t, d, tags });
-  const live = (o, url, k) => Object.assign(o, { live: { url, host: new URL(url).hostname.replace(/^www\./, ""), d: `/images/work/live-${k}-d.jpg`, m: `/images/work/live-${k}-m.jpg` } });
+  const app = (o, url, k, by, rating, count) => Object.assign(o, { app: { url, by, rating, count, icon: `/images/work/app-${k}-icon.jpg`, shots: [1, 2, 3].map((n) => `/images/work/app-${k}-${n}.jpg`) } });
+  const live = (o, url, k) => Object.assign(o, { live: { url, host: new URL(url).hostname.replace(/^www\./, ""), d: `/images/work/live-${k}-d.jpg?v=2`, m: `/images/work/live-${k}-m.jpg?v=2` } });
 
   const BOOKS = () => live(C(5, "Dominion Books — an author's book shop",
     "A multi-page site for an author's book: the story, a free sample, reader reviews and ordering with PayPal — set up so the author can run it himself.",
@@ -1157,6 +1158,15 @@ window.SITE.freelancer = {
         "She was lightning fast, great communication and fixed our conversion tracking issue. Will use again!"),
     ],
     mobile: [
+      app(C(0, "CocoonWeaver — voice notes, privately",
+        "A calm, private voice-notes app for iPhone: speak a thought and it's transcribed on the device and sorted into colour-coded “cocoons” — no account, nothing leaves the phone. Featured by Apple as App of the Day and an Editors' Choice.",
+        ["iOS", "Voice capture", "On-device transcription", "Privacy"]), "https://apps.apple.com/us/app/cocoonweaver-audio-notes/id1464144628", "cocoonweaver", "The Origin AG", 4.6, "321"),
+      app(C(0, "Tide Guide — tides & marine weather",
+        "Tide and marine-weather charts for thousands of stations worldwide, on iPhone, iPad, Apple Watch and Mac — full-screen charts, monthly tables and widgets. An Apple Design Award winner.",
+        ["iOS", "watchOS", "Charts", "Widgets"]), "https://apps.apple.com/us/app/tide-guide-charts-tables/id1406371071", "tideguide", "Condor Digital", 4.7, "10.5K"),
+      app(C(0, "NowPlaying — music discovery with liner notes",
+        "A new record every day, then everything about it: who played bass, where it was recorded, what it samples — artist profiles and liner notes built on Apple Music. App Store featured.",
+        ["iOS", "Apple Music", "Discovery", "Content"]), "https://apps.apple.com/us/app/nowplaying-music-discovery/id1596487035", "nowplaying", "Modum B.V.", 4.6, "198"),
       C(5, "Power Apps production fix & new features",
         "An in-production business app with a ComboBox that wouldn't filter. Fixed it, added the missing field, then kept going into a second milestone.",
         ["Power Apps", "App development", "Data"],
@@ -1168,12 +1178,6 @@ window.SITE.freelancer = {
       F("Full-stack web & mobile apps",
         "Web and mobile apps built end to end — UI, API, database, authentication, dashboards and payments — tested and deployed across phone, tablet and desktop.",
         ["React Native", "APIs", "Auth", "Payments"]),
-      S("Field-service app that works offline",
-        "Jobs, photos and signatures captured with no signal, then synced the moment the phone reconnects.",
-        ["Offline-first", "Sync", "Camera", "Maps"]),
-      S("Café ordering & loyalty app",
-        "Order ahead, pay in one tap and collect stamps — built around a 20-second order for regulars.",
-        ["Apple Pay", "Push", "Loyalty", "Flutter"]),
     ],
     ecommerce: [
       live(C(5, "Bad Earl — Shopify store for an apparel brand",
