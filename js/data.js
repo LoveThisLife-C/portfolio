@@ -1096,6 +1096,12 @@ window.SITE.freelancer = {
   asOf: "Dec 2026",
   rating: 5.0,
   top: 3, // Top 3% of freelancers on the platform
+  /* her Freelancer Recap 2026 card (front + back), figures exactly as printed on it */
+  recap: {
+    year: 2026, rarity: "1 in 390", title: "The Five-Star", wins: 39, countries: 5, milestones: 107,
+    topSkill: "HTML · 14 projects", fastest: "Under 1 minute after posting", note: "Spotless record. Clients notice.",
+    period: "1 Jan – 30 Nov 2026", front: "/images/fl-recap-front.jpg", back: "/images/fl-recap-back.jpg",
+  },
   /* full text of public Freelancer.com reviews (one spelling fix: “nailded” → “nailed”) */
   testimonials: [
     {"quote": "It doesn’t get any better than this. Her knowledge of the components was off the charts. She got everything working together in a few hours. I’d been working on it for two weeks (without success). I’m going to buy some lotto tickets now. Clearly, this is my lucky day.", "who": "Bkusens1", "where": "United States", "project": "SMHUB Zigbee2MQTT IR Setup", "stack": "IoT", "date": "Nov 2026"},
