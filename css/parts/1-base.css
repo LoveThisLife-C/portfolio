@@ -217,3 +217,4 @@ html.menu-open .menu-main li:nth-child(4) a { transition-delay: .46s; }
 .menu-side li a span { color: var(--muted); font-size: 12px; padding-top: 6px; }
 .menu-side li a:hover { color: var(--red); }
 .menu-mail { font-size: clamp(22px, 2.2vw, 34px); letter-spacing: -.03em; }
+.menu-mail--sm { font-size: clamp(16px, 1.4vw, 22px); overflow-wrap: anywhere; }

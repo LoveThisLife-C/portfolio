@@ -286,7 +286,9 @@
             </div>
             <div>
               <span class="label">(Say hello)</span>
-              <p style="margin-top:12px"><a class="menu-mail" href="/contact/">Start a project →</a></p>
+              <p style="margin-top:12px"><a class="menu-mail" href="tel:${SITE.contact.tel}">Call ${SITE.contact.phone}</a></p>
+              <p><a class="menu-mail menu-mail--sm" href="mailto:${SITE.contact.email}">${SITE.contact.email}</a></p>
+              <p><a class="menu-mail" href="/contact/">Start a project →</a></p>
               <p><a class="menu-mail" href="https://www.freelancer.com/u/floatingfish29" target="_blank" rel="noopener">Preferred Freelancer ↗</a></p>
               <p class="label" style="margin-top:18px">${SITE.contact.location} · <time data-clock>--:--</time></p>
             </div>
@@ -332,6 +334,8 @@
           <div><span class="label">(Stacks)</span><ul>${STACKS.map((s) => `<li><a href="/${s.slug}/">${s.title}</a></li>`).join("")}</ul></div>
           <div><span class="label">(Contact)</span><ul>
             <li><a href="/contact/">Start a project →</a></li>
+            <li><a href="tel:${SITE.contact.tel}">Call ${SITE.contact.phone}</a></li>
+            <li><a href="mailto:${SITE.contact.email}">${SITE.contact.email}</a></li>
             <li><a href="https://www.freelancer.com/u/floatingfish29" target="_blank" rel="noopener">Hire on Freelancer ↗</a></li>
             <li>${SITE.contact.location} · <time data-clock>--:--</time></li></ul></div>
           <a class="ft-top link-u" href="#top">Back to top ↑</a>
