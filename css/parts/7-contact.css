@@ -5,6 +5,8 @@
 .ct-hero { position: relative; }
 .ct-direct { display: flex; flex-wrap: wrap; gap: 12px; margin-top: clamp(28px, 3vw, 44px); }
 .ct-direct .ico svg { display: block; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.ct-form button[disabled] { opacity: .6; cursor: default; }
 .ct-info a { overflow-wrap: anywhere; }
 
 .fl-seal { position: absolute; right: var(--pad); top: 40%; width: clamp(150px, 15vw, 230px); aspect-ratio: 1; }

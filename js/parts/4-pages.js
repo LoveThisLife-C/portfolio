@@ -409,24 +409,67 @@
       const opts = [...STACKS.map((s) => s.title), "Not sure yet"];
       pills.innerHTML = opts.map((o, i) => `<label><input type="radio" name="stack" value="${o}" ${(preset ? preset === o : i === opts.length - 1) ? "checked" : ""} /><span>${o}</span></label>`).join("");
     }
-    form.addEventListener("submit", (e) => {
+    // Main site (public email set): the brief is posted to /api/brief and reaches Christina directly
+    // (Telegram + email); if that fails, the visitor's email app opens with it instead.
+    // Freelancer-safe copy (no email): the brief is copied and her Freelancer profile opens.
+    const mail = (SITE.contact && SITE.contact.email) || "";
+    const flUrl = (SITE.freelancer && SITE.freelancer.url) || "https://www.freelancer.com/u/floatingfish29";
+    const label = $(".btn-label", form), note = $("#form-note"), btn = $('button[type="submit"]', form);
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const sentTo = `<a href="mailto:${mail}">${mail}</a>`;
+    const say = (l, n) => { if (label) label.textContent = l; if (note) note.innerHTML = n; };
+    if (mail) say("Send brief", `Goes straight to Christina — she'll reply to the email you leave above. Prefer Freelancer? <a href="${flUrl}" target="_blank" rel="noopener">Hire Christina there ↗</a>`);
+    else $$("[data-direct]", form).forEach((el) => el.remove());
+
+    const copy = (text) => {
+      if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text).then(() => true, () => false);
+      const ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select();
+      let ok = false; try { ok = document.execCommand("copy"); } catch (_) { ok = false; }
+      ta.remove(); return Promise.resolve(ok);
+    };
+    let busy = false;
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (busy) return;
       const d = new FormData(form);
-      const get = (k) => String(d.get(k) || "");
-      const brief = `Hi ${SITE.leader.name},\n\nProject: ${get("stack") || "General"}\n\n${get("message")}\n\n— ${get("name")}${get("company") ? `, ${get("company")}` : ""}`;
-      const url = (SITE.freelancer && SITE.freelancer.url) || "https://www.freelancer.com/u/floatingfish29";
-      const label = $(".btn-label", form), note = $("#form-note");
-      const done = (copied) => {
-        if (label) label.textContent = copied ? "Brief copied ✓ — opening Freelancer" : "Opening Freelancer…";
-        if (note) note.textContent = copied ? "Your brief is on the clipboard. Paste it into a message on Christina's profile." : "Couldn't copy automatically — select your brief above, copy it, then paste it on Freelancer.";
-        window.open(url, "_blank", "noopener");
-      };
-      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(brief).then(() => done(true), () => done(false));
-      else {
-        const ta = document.createElement("textarea"); ta.value = brief; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select();
-        let ok = false; try { ok = document.execCommand("copy"); } catch (_) { ok = false; }
-        ta.remove(); done(ok);
+      const get = (k) => String(d.get(k) || "").trim();
+      const f = { name: get("name"), email: get("email"), company: get("company"), stack: get("stack") || "Not sure yet", message: get("message") };
+      const brief = `Hi ${SITE.leader.name},\n\nProject: ${f.stack}\n\n${f.message}\n\n— ${f.name}${f.company ? `, ${f.company}` : ""}${f.email ? `\n${f.email}` : ""}`;
+
+      if (!mail) {
+        const copied = await copy(brief);
+        say(copied ? "Brief copied ✓ — opening Freelancer" : "Opening Freelancer…",
+          esc(copied ? "Your brief is on the clipboard. Paste it into a message on Christina's profile." : "Couldn't copy automatically — select your brief above, copy it, then paste it on Freelancer."));
+        window.open(flUrl, "_blank", "noopener");
+        return;
       }
+
+      busy = true;
+      if (btn) btn.disabled = true;
+      say("Sending…", "Sending your brief to Christina…");
+      let status = 0;
+      try {
+        const r = await fetch("/api/brief/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...f, website: get("website"), page: location.pathname }),
+        });
+        status = r.status;
+        const j = await r.json().catch(() => ({}));
+        if (r.ok && j.ok) {
+          say("Sent ✓", `Thanks ${esc(f.name.split(" ")[0])} — your brief is with Christina. She'll reply to <b>${esc(f.email)}</b>.`);
+          form.reset();
+          setTimeout(() => { busy = false; if (btn) btn.disabled = false; if (label) label.textContent = "Send another brief"; }, 6000);
+          return;
+        }
+      } catch (_) {}
+      // couldn't deliver from the page: fall back to the visitor's own email app
+      busy = false;
+      if (btn) btn.disabled = false;
+      const copied = await copy(brief);
+      say("Send brief", `${status === 429 ? "Too many briefs from this connection right now." : "Couldn't send from the page."} Your email app is opening with the brief${copied ? " (also copied)" : ""} — or email it to ${sentTo}.`);
+      const subject = `New project brief — ${f.stack}${f.name ? ` · ${f.name}` : ""}`;
+      location.href = `mailto:${mail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(brief)}`;
     });
   }
 
