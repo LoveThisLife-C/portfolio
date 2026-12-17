@@ -10,7 +10,7 @@ window.SITE = {
     image: "/images/christina-portrait.jpg",
   },
   contact: {
-    email: "floatingfish09@gmail.com", phone: "+1 (562) 400-4301", tel: "+15624004301",
+    email: "flowwithit29@gmail.com", phone: "+1 (562) 400-4301", tel: "+15624004301",
     location: "Los Angeles, CA",
   },
 };
