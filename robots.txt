@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /contact/sent/
+Disallow: /contact/not-sent/
+
+Sitemap: https://www.lovethislife.studio/sitemap.xml

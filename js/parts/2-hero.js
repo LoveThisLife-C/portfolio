@@ -55,9 +55,11 @@
     const el = $("#home-stats");
     if (!el) return;
     const tools = new Set(STACKS.flatMap((s) => s.tools)).size;
-    const surfaces = STACKS.reduce((n, s) => n + (s.products || []).length, 0);
-    const patterns = STACKS.reduce((n, s) => n + (s.experiences || []).length, 0);
-    const data = [[STACKS.length, "", "Engineering stacks"], [tools, "+", "Tools in rotation"], [surfaces, "", "Product surfaces"], [patterns, "", "Shipped patterns"]];
+    // checkable figures: Christina's Freelancer Recap (shown in full on the contact page)
+    const R = (SITE.freelancer && SITE.freelancer.recap) || {};
+    const data = [[STACKS.length, "", "Engineering stacks"], [tools, "+", "Tools in rotation"]];
+    if (R.wins) data.push([R.wins, "", `Projects won on Freelancer, ${R.year}`]);
+    if (R.milestones) data.push([R.milestones, "", `Milestones paid, ${R.year}`]);
     el.innerHTML = data.map(([n, sup, l]) => `<div class="stat"><strong><b data-count="${n}">${pad(motion ? 0 : n)}</b>${sup ? `<sup>${sup}</sup>` : ""}</strong><span>${l}</span></div>`).join("");
     if (!motion) return;
     $$("[data-count]", el).forEach((b) => {
@@ -107,7 +109,7 @@
         vids.forEach((v, i) => {
           const on = i === Number(row.dataset.i);
           v.classList.toggle("on", on);
-          if (on) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause();
+          if (on) { if (!v.src) v.src = videoSrc(v.dataset.src); v.play().catch(() => {}); } else v.pause();
         });
         follow.classList.add("on");
       }),

@@ -94,7 +94,8 @@ html[data-theme="light"] .h2 em, html[data-theme="light"] .row-title em { color:
 
 /* split text */
 .ch, .wd { display: inline-block; will-change: transform; }
-.wd-mask { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .14em; margin-bottom: -.14em; }
+/* room for italic overhang ("?", "f") and descenders ("p", "y") so big headings are never clipped */
+.wd-mask { display: inline-block; overflow: hidden; vertical-align: top; padding: 0 .12em .24em .06em; margin: 0 -.12em -.24em -.06em; }
 
 /* ---------- buttons (magnetic) ---------- */
 .btn {

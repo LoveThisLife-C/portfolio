@@ -32,7 +32,7 @@
     ];
     const N = leaves.length;
     book.innerHTML = `
-      <div class="lb-base"><div class="lb-end"><span class="label">Fin.</span><b>Your brand,<br><em>next season.</em></b><p>Every page you just turned is a stack we ship. Let's write yours.</p><a class="btn" href="/contact/"><span>Start a project <span class="ico">→</span></span></a></div></div>
+      <div class="lb-base"><div class="lb-end"><span class="label">Fin.</span><b>Your brand,<br><em>next season.</em></b><p>Every page you just turned is a stack we ship. Let's write yours.</p><a class="btn" href="/contact/#contact-form"><span>Start a project <span class="ico">→</span></span></a></div></div>
       ${leaves.map(([f, b], i) => `<div class="lb-leaf" data-i="${i}"><div class="lb-face lb-face--front">${f}<i class="lb-shade"></i></div><div class="lb-face lb-face--back">${b}<i class="lb-shade"></i></div></div>`).join("")}
       <div class="lb-spine"></div>`;
     // moodboard scraps floating around the book (real products)
@@ -98,11 +98,11 @@
 
     $("#wk-list").innerHTML = items.map((p, i) => `
       <article class="wk-item"><figure><img src="${p.still || p.look || p.src}" alt="" loading="lazy" /><img class="wk-item-ui" src="${p.src}" alt="${p.alt}" loading="lazy" /></figure>
-      <div><span class="label">${pad(i + 1)} — ${p.stack.short} · ${p.device}</span><h3>${accent(p.title)}</h3><p>${p.solution}</p><a class="link-u" href="/${p.stack.slug}/">View stack →</a></div></article>`).join("");
+      <div><span class="label">${pad(i + 1)} — Concept · ${p.stack.short} · ${p.device}</span><h3>${accent(p.title)}</h3><p>${p.solution}</p><a class="link-u" href="/${p.stack.slug}/">View stack →</a></div></article>`).join("");
 
     $("#wk-plaques").innerHTML = items.map((p, i) => `
       <div class="wk-plaque" data-i="${i}">
-        <span class="label">${pad(i + 1)} — ${p.stack.short} · ${(p.built || []).join(" · ") || p.device}</span>
+        <span class="label">${pad(i + 1)} — Concept · ${p.stack.short} · ${(p.built || []).join(" · ") || p.device}</span>
         <h3>${accent(p.title)}</h3>
         <p>${p.solution}</p>
         <a class="link-u" href="/${p.stack.slug}/">View stack →</a>
@@ -110,7 +110,7 @@
 
     const use3d = motion && !isMobile();
     sec.classList.toggle("is-3d", use3d);
-    if (!use3d) return;
+    if (!use3d) { $$(".wk-hint", sec).forEach((h) => h.remove()); return; }
 
     const STEP = 360 / N;
     ring.innerHTML = items.map((p, i) => `

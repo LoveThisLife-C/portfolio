@@ -94,7 +94,8 @@ html[data-theme="light"] .h2 em, html[data-theme="light"] .row-title em { color:
 
 /* split text */
 .ch, .wd { display: inline-block; will-change: transform; }
-.wd-mask { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .14em; margin-bottom: -.14em; }
+/* room for italic overhang ("?", "f") and descenders ("p", "y") so big headings are never clipped */
+.wd-mask { display: inline-block; overflow: hidden; vertical-align: top; padding: 0 .12em .24em .06em; margin: 0 -.12em -.24em -.06em; }
 
 /* ---------- buttons (magnetic) ---------- */
 .btn {
@@ -357,6 +358,32 @@ html.is-loading .eng-term, html.is-loading .eng-legend { opacity: 0; translate: 
 .eng-term pre { margin: 0; padding: 12px 14px 14px; min-height: 9.6em; font: 500 clamp(9px, .72vw, 12px)/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; color: rgba(255,255,255,.62); white-space: pre-wrap; }
 .eng-term .cmd { color: #fff; } .eng-term .ok::first-letter { color: #7fe0a6; } .eng-term .live { color: var(--red); font-weight: 600; }
 .eng-term u { display: inline-block; width: .55em; height: 1.1em; vertical-align: -.2em; background: var(--red); animation: led 1s infinite steps(1); text-decoration: none; }
+
+/* Home — client work: live sites with their review (block written by tools/prerender.js) */
+.hc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(28px, 3vw, 56px); }
+.hc-card { display: grid; align-content: start; gap: 26px; }
+.hc-win { display: block; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 40px 70px -40px rgba(0,0,0,.45), 0 0 0 1px var(--line); transition: transform .9s var(--ease), box-shadow .9s var(--ease); }
+.hc-win:hover { transform: translateY(-8px); box-shadow: 0 60px 90px -40px rgba(0,0,0,.5), 0 0 0 1px var(--line); }
+.hc-bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #f1f0ec; font-size: 12px; color: #6b6b6b; }
+.hc-dots { display: flex; gap: 5px; } .hc-dots i { width: 9px; height: 9px; border-radius: 50%; background: #d6d5d0; } .hc-dots i:first-child { background: var(--red); }
+.hc-url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hc-on { display: inline-flex; align-items: center; gap: 6px; color: #1a9f5a; letter-spacing: .08em; text-transform: uppercase; font-size: 10px; }
+.hc-on i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: led 1.6s infinite steps(1); }
+.hc-screen { display: block; aspect-ratio: 16 / 11; overflow: hidden; }
+/* hover scrolls through the whole homepage */
+.hc-screen img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transition: object-position 7s cubic-bezier(.45, 0, .25, 1); }
+.hc-win:hover .hc-screen img, .hc-win:focus-visible .hc-screen img { object-position: 50% 100%; transition-duration: 9s; }
+.hc-info { display: grid; gap: 12px; }
+.hc-info h3 { font-size: clamp(22px, 1.8vw, 30px); font-weight: 700; letter-spacing: -.04em; line-height: 1.08; }
+.hc-info > p { color: var(--muted); max-width: 46ch; }
+.hc-q { margin: 6px 0 0; padding-left: 16px; border-left: 2px solid var(--red); display: grid; gap: 6px; }
+.hc-q p { font-size: 16px; line-height: 1.5; }
+.hc-q cite { font-style: normal; font-size: 12px; color: var(--muted); letter-spacing: .02em; }
+.hc-links { display: flex; flex-wrap: wrap; gap: 10px 24px; margin-top: 6px; }
+.hc-note { margin-top: clamp(40px, 5vw, 72px); font-size: 13px; color: var(--muted); max-width: 70ch; }
+@media (max-width: 1100px) { .hc-grid { grid-template-columns: 1fr 1fr; } .hc-card:nth-child(3) { grid-column: 1 / -1; max-width: calc(50% - 20px); } }
+@media (max-width: 700px) { .hc-grid { grid-template-columns: 1fr; gap: 64px; } .hc-card:nth-child(3) { max-width: none; } }
+@media (prefers-reduced-motion: reduce) { .hc-screen img, .hc-win { transition: none; } .hc-win:hover .hc-screen img { object-position: 50% 0; } .hc-on i { animation: none; } }
 /* ============================================================
    LOOKBOOK — a 3D magazine whose pages flip with scroll (pinned)
    ============================================================ */
@@ -550,6 +577,17 @@ html.is-loading .eng-term, html.is-loading .eng-legend { opacity: 0; translate: 
 .wk-item h3 em { color: var(--red); }
 .wk-item p { color: var(--muted); }
 .wk-item .link-u { justify-self: start; }
+/* one left edge for the label, heading and projects (3D and simple versions) */
+.work.is-3d .wk-head { max-width: none; }
+.work:not(.is-3d) .wk-pin { max-width: calc(1760px + 2 * var(--pad)); margin-inline: auto; }
+.work:not(.is-3d) .wk-head { padding-inline: 0; }
+/* simple version on wider screens: picture above text, in 2–3 columns */
+@media (min-width: 901px) {
+  .work:not(.is-3d) .wk-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 72px clamp(28px, 3vw, 56px); }
+  .work:not(.is-3d) .wk-item { grid-template-columns: 1fr; align-items: start; gap: 22px; }
+  .work:not(.is-3d) .wk-item figure { max-height: none; border-radius: 999px 999px 8px 8px; }
+}
+@media (min-width: 1280px) { .work:not(.is-3d) .wk-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 /* ---------- showreel: video grows to full-bleed ---------- */
 .reel { position: relative; }
 .reel-pin { position: relative; height: 100vh; overflow: hidden; display: grid; place-items: center; }
@@ -972,6 +1010,33 @@ html.is-loading .eng-term, html.is-loading .eng-legend { opacity: 0; translate: 
   .ar-head { flex-direction: column; gap: 10px; }
 }
 
+/* plain-language intro on service pages: who it's for / the problem / what you get */
+.plain { grid-column: 4 / 13; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(24px, 3vw, 56px); margin: clamp(40px, 5vw, 80px) 0 0; }
+.plain > div { display: grid; align-content: start; gap: 14px; padding-top: 18px; border-top: 1px solid var(--line); }
+.plain dt { color: var(--red); }
+.plain dd { margin: 0; font-size: clamp(16px, 1.15vw, 19px); line-height: 1.55; color: var(--fg); max-width: 38ch; }
+@media (max-width: 900px) { .plain { grid-column: 1 / -1; grid-template-columns: 1fr; gap: 28px; } }
+
+/* static copy of a service page (tools/prerender.js): shown without scripts, hidden while they build the page */
+.js .ssr { display: none; }
+.ssr { padding-bottom: 80px; }
+.ssr-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; padding-block: 24px; border-bottom: 1px solid var(--line); }
+.ssr-nav ul { display: flex; flex-wrap: wrap; gap: 8px 20px; list-style: none; margin: 0; padding: 0; }
+.ssr-logo { font-weight: 700; letter-spacing: -.03em; }
+.ssr-sec { display: grid; gap: 22px; padding-block: clamp(48px, 7vw, 110px) 0; }
+.ssr-sec .h2 { font-size: clamp(36px, 5vw, 84px); }
+.ssr-sec .plain { margin: 0; grid-column: auto; }
+.ssr-lead { font-size: clamp(19px, 1.6vw, 26px); line-height: 1.45; max-width: 52ch; }
+.ssr-sec ul { display: grid; gap: 10px; padding-left: 1.2em; max-width: 80ch; }
+.ssr-work { list-style: none; padding: 0 !important; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 40px 32px !important; max-width: none !important; }
+.ssr-work li { display: grid; align-content: start; gap: 10px; padding-top: 16px; border-top: 1px solid var(--line); }
+.ssr-work h3 { font-size: 22px; letter-spacing: -.03em; }
+.ssr-work p { color: var(--muted); }
+.ssr-work blockquote { margin: 0; display: grid; gap: 6px; }
+.ssr-work cite { font-style: normal; font-size: 12px; color: var(--muted); }
+.ssr a:not(.ssr-btn) { text-decoration: underline; text-underline-offset: 3px; }
+.ssr-btn { display: inline-block; padding: 14px 22px; border-radius: 99px; background: var(--fg); color: var(--bg); }
+
 /* ============================================================
    STUDIO IDE — code that types itself
    ============================================================ */
@@ -1019,6 +1084,7 @@ html.is-loading .eng-term, html.is-loading .eng-legend { opacity: 0; translate: 
 .pp-note { grid-column: 1 / -1; font-size: 11px; color: var(--muted); letter-spacing: .06em; }
 .pp-viewport { position: relative; overflow: hidden; align-self: center; }
 .pp-track { position: relative; display: flex; gap: clamp(24px, 3vw, 56px); padding: 70px var(--pad) 10px; width: max-content; will-change: transform; }
+.pl-sec.is-pinned .pp-track { padding-left: calc(max(0px, (100vw - 1760px) / 2) + var(--pad)); } /* first step starts on the heading's edge */
 .pp-graph { position: absolute; left: 0; top: 6px; height: 60px; overflow: visible; pointer-events: none; }
 .pp-graph path { fill: none; stroke-width: 2; stroke-linecap: round; }
 .pp-main-bg, .pp-branch-bg { stroke: var(--line); }
@@ -1071,6 +1137,14 @@ html.is-loading .eng-term, html.is-loading .eng-legend { opacity: 0; translate: 
 .pl-sec:not(.is-pinned) .pp-track { width: auto; flex-direction: column; padding-top: 0; }
 .pl-sec:not(.is-pinned) .pp-stage { width: 100%; opacity: 1; }
 .pl-sec:not(.is-pinned) .pp-widget { transform: none; }
+/* steps share the heading's left edge; on wider screens they sit in 2–3 columns of capped width */
+.pl-sec:not(.is-pinned) .pp-viewport { width: 100%; max-width: 1760px; margin-inline: auto; padding-inline: var(--pad); }
+.pl-sec:not(.is-pinned) .pp-track { padding: 0; }
+@media (min-width: 901px) {
+  .pl-sec:not(.is-pinned) .pp-track { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px clamp(28px, 3vw, 56px); }
+  .pl-sec:not(.is-pinned) .pp-stage { grid-row: span 5; grid-template-rows: subgrid; gap: 10px; }
+}
+@media (min-width: 1280px) { .pl-sec:not(.is-pinned) .pp-track { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* contact terminal (replaces the photo) */
 .ct-term { max-width: 360px; margin-top: 12px; border-radius: 14px; overflow: hidden; background: #0f0f11; color: #cfcfcb; box-shadow: 0 30px 50px -30px rgba(0,0,0,.4); }
@@ -1122,6 +1196,13 @@ html.is-loading .eng-term, html.is-loading .eng-legend { opacity: 0; translate: 
 .ct-hero { position: relative; }
 .ct-direct { display: flex; flex-wrap: wrap; gap: 12px; margin-top: clamp(28px, 3vw, 44px); }
 .ct-direct .ico svg { display: block; }
+#contact-form { scroll-margin-top: calc(var(--hd-h) + 24px); }
+/* the fanned review deck and sliding badges start off to the side; never let them widen the page on phones */
+main.ct { overflow-x: clip; }
+.ct-done { padding-bottom: clamp(80px, 12vw, 180px); }
+.ct-done-p { max-width: 52ch; margin: 28px 0 0; font-size: clamp(18px, 1.5vw, 22px); color: var(--muted); }
+.ct-done-p a { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
+.ct-done-act { margin-top: 32px; }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .ct-form button[disabled] { opacity: .6; cursor: default; }
 .ct-info a { overflow-wrap: anywhere; }
@@ -1324,4 +1405,16 @@ html.is-loading .eng-term, html.is-loading .eng-legend { opacity: 0; translate: 
   .rc { grid-template-columns: 1fr; }
   .rc-tilt { margin-left: calc(var(--cw) / -2 - var(--cw) * .08); }
   .rc-stats div { padding-left: 12px; }
+}
+/* reserve the height of the sections scripts build, so the contact page doesn't jump while loading
+   (applies only while each one is still empty, and only when scripts run: html.js) */
+.js #fl-root:empty { min-height: 1380px; }
+.js #fl-skills:empty { min-height: 165px; }
+.js #fl-reviews:empty { min-height: 920px; }
+.js #fl-recap:empty { min-height: 1180px; }
+@media (min-width: 901px) {
+  .js #fl-root:empty { min-height: 1070px; }
+  .js #fl-skills:empty { min-height: 178px; }
+  .js #fl-reviews:empty { min-height: 685px; }
+  .js #fl-recap:empty { min-height: 880px; }
 }

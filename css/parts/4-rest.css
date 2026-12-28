@@ -419,3 +419,30 @@
   .ar-card, .ar-card:nth-child(even) { padding: 28px 0 32px; border-left: 0; }
   .ar-head { flex-direction: column; gap: 10px; }
 }
+
+/* plain-language intro on service pages: who it's for / the problem / what you get */
+.plain { grid-column: 4 / 13; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(24px, 3vw, 56px); margin: clamp(40px, 5vw, 80px) 0 0; }
+.plain > div { display: grid; align-content: start; gap: 14px; padding-top: 18px; border-top: 1px solid var(--line); }
+.plain dt { color: var(--red); }
+.plain dd { margin: 0; font-size: clamp(16px, 1.15vw, 19px); line-height: 1.55; color: var(--fg); max-width: 38ch; }
+@media (max-width: 900px) { .plain { grid-column: 1 / -1; grid-template-columns: 1fr; gap: 28px; } }
+
+/* static copy of a service page (tools/prerender.js): shown without scripts, hidden while they build the page */
+.js .ssr { display: none; }
+.ssr { padding-bottom: 80px; }
+.ssr-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; padding-block: 24px; border-bottom: 1px solid var(--line); }
+.ssr-nav ul { display: flex; flex-wrap: wrap; gap: 8px 20px; list-style: none; margin: 0; padding: 0; }
+.ssr-logo { font-weight: 700; letter-spacing: -.03em; }
+.ssr-sec { display: grid; gap: 22px; padding-block: clamp(48px, 7vw, 110px) 0; }
+.ssr-sec .h2 { font-size: clamp(36px, 5vw, 84px); }
+.ssr-sec .plain { margin: 0; grid-column: auto; }
+.ssr-lead { font-size: clamp(19px, 1.6vw, 26px); line-height: 1.45; max-width: 52ch; }
+.ssr-sec ul { display: grid; gap: 10px; padding-left: 1.2em; max-width: 80ch; }
+.ssr-work { list-style: none; padding: 0 !important; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 40px 32px !important; max-width: none !important; }
+.ssr-work li { display: grid; align-content: start; gap: 10px; padding-top: 16px; border-top: 1px solid var(--line); }
+.ssr-work h3 { font-size: 22px; letter-spacing: -.03em; }
+.ssr-work p { color: var(--muted); }
+.ssr-work blockquote { margin: 0; display: grid; gap: 6px; }
+.ssr-work cite { font-style: normal; font-size: 12px; color: var(--muted); }
+.ssr a:not(.ssr-btn) { text-decoration: underline; text-underline-offset: 3px; }
+.ssr-btn { display: inline-block; padding: 14px 22px; border-radius: 99px; background: var(--fg); color: var(--bg); }

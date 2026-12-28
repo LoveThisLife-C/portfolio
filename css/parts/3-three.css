@@ -191,3 +191,14 @@
 .wk-item h3 em { color: var(--red); }
 .wk-item p { color: var(--muted); }
 .wk-item .link-u { justify-self: start; }
+/* one left edge for the label, heading and projects (3D and simple versions) */
+.work.is-3d .wk-head { max-width: none; }
+.work:not(.is-3d) .wk-pin { max-width: calc(1760px + 2 * var(--pad)); margin-inline: auto; }
+.work:not(.is-3d) .wk-head { padding-inline: 0; }
+/* simple version on wider screens: picture above text, in 2–3 columns */
+@media (min-width: 901px) {
+  .work:not(.is-3d) .wk-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 72px clamp(28px, 3vw, 56px); }
+  .work:not(.is-3d) .wk-item { grid-template-columns: 1fr; align-items: start; gap: 22px; }
+  .work:not(.is-3d) .wk-item figure { max-height: none; border-radius: 999px 999px 8px 8px; }
+}
+@media (min-width: 1280px) { .work:not(.is-3d) .wk-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

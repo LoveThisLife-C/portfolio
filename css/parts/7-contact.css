@@ -5,6 +5,13 @@
 .ct-hero { position: relative; }
 .ct-direct { display: flex; flex-wrap: wrap; gap: 12px; margin-top: clamp(28px, 3vw, 44px); }
 .ct-direct .ico svg { display: block; }
+#contact-form { scroll-margin-top: calc(var(--hd-h) + 24px); }
+/* the fanned review deck and sliding badges start off to the side; never let them widen the page on phones */
+main.ct { overflow-x: clip; }
+.ct-done { padding-bottom: clamp(80px, 12vw, 180px); }
+.ct-done-p { max-width: 52ch; margin: 28px 0 0; font-size: clamp(18px, 1.5vw, 22px); color: var(--muted); }
+.ct-done-p a { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
+.ct-done-act { margin-top: 32px; }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .ct-form button[disabled] { opacity: .6; cursor: default; }
 .ct-info a { overflow-wrap: anywhere; }
@@ -207,4 +214,16 @@
   .rc { grid-template-columns: 1fr; }
   .rc-tilt { margin-left: calc(var(--cw) / -2 - var(--cw) * .08); }
   .rc-stats div { padding-left: 12px; }
+}
+/* reserve the height of the sections scripts build, so the contact page doesn't jump while loading
+   (applies only while each one is still empty, and only when scripts run: html.js) */
+.js #fl-root:empty { min-height: 1380px; }
+.js #fl-skills:empty { min-height: 165px; }
+.js #fl-reviews:empty { min-height: 920px; }
+.js #fl-recap:empty { min-height: 1180px; }
+@media (min-width: 901px) {
+  .js #fl-root:empty { min-height: 1070px; }
+  .js #fl-skills:empty { min-height: 178px; }
+  .js #fl-reviews:empty { min-height: 685px; }
+  .js #fl-recap:empty { min-height: 880px; }
 }

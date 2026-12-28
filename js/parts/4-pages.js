@@ -12,7 +12,7 @@
       cur = i;
       vids.forEach((v, k) => {
         v.classList.toggle("on", k === i);
-        if (k === i) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause();
+        if (k === i) { if (!v.src) v.src = videoSrc(v.dataset.src); v.play().catch(() => {}); } else v.pause();
       });
       dots.forEach((d, k) => d.classList.toggle("on", k === i));
       name.textContent = STACKS[i].title;
@@ -143,7 +143,7 @@
     const stack = STACKS[idx];
     if (!stack) { root$.innerHTML = `<section class="ct wrap" data-tone="light"><h1 class="ct-title">Not <em>found.</em></h1></section>`; return; }
     const next = STACKS[(idx + 1) % STACKS.length];
-    document.title = `${stack.title} · lovethislife`;
+    const head = (k, a, b) => { const h = (stack.heads && stack.heads[k]) || [a, b]; return `${h[0]} <em>${h[1]}</em>`; };
     root$.innerHTML = `
       <section class="sp-hero" data-tone="light">
         <div class="wrap">
@@ -153,7 +153,7 @@
           <div class="sp-meta" data-stagger>
             <div><span class="label">Focus</span><span>${stack.tagline}</span></div>
             <div><span class="label">Toolkit</span><span>${stack.tools.length} tools · ${(stack.platforms || []).length} platforms</span></div>
-            <div><span class="label">Surfaces</span><span>${(stack.products || []).length} product frames</span></div>
+            <div><span class="label">Client work</span><span>${(stack.past || []).filter((p) => p.kind === "client").length} client projects on this page</span></div>
             <div><span class="label">Lead</span><span>${SITE.leader.name} — ${SITE.leader.location}</span></div>
           </div>
         </div>
@@ -163,32 +163,33 @@
         <div class="wrap two-col">
           <span class="label">(i) — Overview</span>
           <p class="lead-xl scrub-words" data-scrub-words>${stack.description}</p>
+          ${stack.plain ? `<dl class="plain" data-stagger>${[["Who it's for", stack.plain.who], ["The problem", stack.plain.problem], ["What you get", stack.plain.get]].map(([k, v]) => `<div><dt class="label">${k}</dt><dd>${v}</dd></div>`).join("")}</dl>` : ""}
           <div class="toolbox"><span class="label">(ii) — Tools we ship with</span><div class="chips" data-stagger>${stack.tools.map((t) => `<span class="chip">${t}</span>`).join("")}</div></div>
         </div>
       </section>
       <section class="sec pf" data-tone="light" style="padding-top:0">
         <div class="wrap">
-          <div class="sec-head"><span class="label">(iii) — Platforms</span><h2 class="h2" data-words>Built on what <em>you already run.</em></h2><span class="label sec-aside">${(stack.platforms || []).length} platforms · hover a tag</span></div>
+          <div class="sec-head"><span class="label">(iii) — Platforms</span><h2 class="h2" data-words>${head("platforms", "Built on what", "you already run.")}</h2><span class="label sec-aside">${(stack.platforms || []).length} platforms · hover a tag</span></div>
           <div class="pf-rail" aria-hidden="true"><i></i></div>
-          <ul class="pf-grid">${(stack.platforms || []).map((p, i) => `<li class="pf-tag" style="--i:${i};--sw:${((i * 37) % 9) - 4}deg" tabindex="0"><div class="pf-card"><div class="pf-front"><span class="pf-hole"></span><span class="pf-logo">${p.icon ? `<img src="https://cdn.simpleicons.org/${p.icon}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:'${p.name.replace(/[^A-Za-z]/g, "").slice(0, 2)}'}))" />` : `<b>${p.name.replace(/[^A-Za-z]/g, "").slice(0, 2)}</b>`}</span><strong>${p.name}</strong><small>${pad(i + 1)}</small></div><div class="pf-back"><span class="pf-hole"></span><small>${p.name}</small><p>${p.note}</p><em>In production ✦</em></div></div></li>`).join("")}</ul>
+          <ul class="pf-grid">${(stack.platforms || []).map((p, i) => `<li class="pf-tag" style="--i:${i};--sw:${((i * 37) % 9) - 4}deg" tabindex="0"><div class="pf-card"><div class="pf-front"><span class="pf-hole"></span><span class="pf-logo">${p.icon ? `<img src="https://cdn.simpleicons.org/${p.icon}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:'${p.name.replace(/[^A-Za-z]/g, "").slice(0, 2)}'}))" />` : `<b>${p.name.replace(/[^A-Za-z]/g, "").slice(0, 2)}</b>`}</span><strong>${p.name}</strong><small>${pad(i + 1)}</small></div><div class="pf-back"><span class="pf-hole"></span><small>${p.name}</small><p>${p.note}</p><em>In the toolkit ✦</em></div></div></li>`).join("")}</ul>
         </div>
       </section>
       <section class="sec" data-tone="light" style="padding-top:0">
         <div class="wrap">
-          <div class="sec-head"><span class="label">(iv) — In product</span><h2 class="h2" data-words>Solutions, <em>framed.</em></h2><span class="label sec-aside">Auto-plays · hover to pause</span></div>
+          <div class="sec-head"><span class="label">(iv) — Studio concepts</span><h2 class="h2" data-words>${head("product", "Solutions,", "framed.")}</h2><span class="label sec-aside">Auto-plays · hover to pause</span></div>
           ${solutionStageMarkup(stack.products || [])}
         </div>
       </section>
       ${pastMarkup(stack)}
       <section class="sec" data-tone="light">
         <div class="wrap">
-          <div class="sec-head"><span class="label">(vi) — Skills</span><h2 class="h2" data-words>Depth across <em>the stack.</em></h2><span class="label sec-aside">${(stack.skills || []).length} disciplines</span></div>
+          <div class="sec-head"><span class="label">(vi) — Skills</span><h2 class="h2" data-words>${head("skills", "Depth across", "the stack.")}</h2><span class="label sec-aside">${(stack.skills || []).length} disciplines</span></div>
           <ol class="skills" data-stagger>${(stack.skills || []).map((s) => `<li>${s}</li>`).join("")}</ol>
         </div>
       </section>
       <section class="sec" data-tone="dark">
         <div class="wrap">
-          <div class="sec-head"><span class="label">(vii) — Selected experience</span><h2 class="h2" data-words>Work patterns we <em>know cold.</em></h2><span class="label sec-aside">${stack.experiences.length} shipped patterns</span></div>
+          <div class="sec-head"><span class="label">(vii) — Selected experience</span><h2 class="h2" data-words>${head("patterns", "Work patterns we", "know cold.")}</h2><span class="label sec-aside">${stack.experiences.length} patterns</span></div>
           <div class="exp" data-stagger>${stack.experiences.map((e, i) => `<article class="exp-item"><span>${pad(i + 1)}</span><h3>${e.title}</h3><p>${e.detail}</p></article>`).join("")}</div>
         </div>
       </section>
@@ -201,10 +202,10 @@
           <span class="label">(viii) — Next step</span>
           <h2 class="cta-title" data-words>Want this on <em>your product?</em></h2>
           <div class="cta-row">
-            <div><span class="label">Enquiries</span><a href="/contact/">Project form →</a></div>
+            <div><span class="label">Enquiries</span><a href="/contact/#contact-form">Project form →</a></div>
             <div><span class="label">Stack</span><span>${stack.title}</span></div>
             <div><span class="label">Local time</span><span><time data-clock>--:--</time> PT</span></div>
-            <a class="btn" data-magnetic href="/contact/?stack=${encodeURIComponent(stack.title)}"><span>Talk with ${SITE.leader.name} <span class="ico">→</span></span></a>
+            <a class="btn" data-magnetic href="/contact/?stack=${encodeURIComponent(stack.title)}#contact-form"><span>Talk with ${SITE.leader.name} <span class="ico">→</span></span></a>
           </div>
         </div>
       </section>`;
@@ -272,7 +273,7 @@
     const sites = past.filter((p) => p.live).length, films = past.filter((p) => p.film).length;
     const rated = past.filter((p) => p.r);
     const avg = rated.length ? (rated.reduce((s, p) => s + p.r, 0) / rated.length).toFixed(1) : "";
-    const contact = `/contact/?stack=${encodeURIComponent(stack.title)}`;
+    const contact = `/contact/?stack=${encodeURIComponent(stack.title)}#contact-form`;
     const badge = (p) => p.kind === "client" ? `<span class="pw-badge pw-badge--client">${p.r ? `★ ${p.r.toFixed(1)} · Freelancer client` : p.app ? `Client app · ${p.app.by}` : "Client project"}</span>`
       : p.kind === "portfolio" ? `<span class="pw-badge">Portfolio piece</span>` : `<span class="pw-badge pw-badge--concept">Studio concept</span>`;
     const tags = (p) => `<ul class="pw-tags">${p.tags.map((t) => `<li>${t}</li>`).join("")}</ul>`;
@@ -299,7 +300,7 @@
                   <span class="lv-screen"><img class="lv-shot" src="${p.live.d}" alt="The live homepage of ${p.live.host}" loading="lazy" /></span>
                 </a>
                 <div class="lv-phone" aria-hidden="true"><span class="lv-pscreen"><img src="${p.live.m}" alt="" loading="lazy" /></span></div></div>`}
-                ${p.q ? `<figure class="lv-note"><span class="lv-stars" aria-label="${p.r.toFixed(1)} out of 5">★★★★★</span><blockquote>“${p.q}”</blockquote><figcaption>Verified client · Freelancer.com</figcaption></figure>` : ""}
+                ${p.q ? `<figure class="lv-note"><span class="lv-stars" aria-label="${p.r.toFixed(1)} out of 5">★★★★★</span><blockquote>“${p.q}”</blockquote><figcaption>${p.qn ? `${p.qn} · ` : ""}Verified client · Freelancer.com</figcaption></figure>` : ""}
               </div>
               <div class="lv-info">
                 <div class="pw-meta"><span class="label">Case ${pad(i + 1)} / ${pad(lives.length)}</span>${badge(p)}</div>
@@ -315,7 +316,7 @@
               <h3>${p.t}</h3>
               <p>${p.d}</p>
               ${tags(p)}
-              ${p.q ? `<blockquote class="ar-q"><p>${p.q}</p><cite>${p.r ? `${"★".repeat(Math.round(p.r))} · ` : ""}Verified client · Freelancer.com</cite></blockquote>` : ""}
+              ${p.q ? `<blockquote class="ar-q"><p>${p.q}</p><cite>${p.r ? `${"★".repeat(Math.round(p.r))} · ` : ""}${p.qn ? `${p.qn} · ` : ""}Verified client · Freelancer.com</cite></blockquote>` : ""}
             </article>`;
     return `<section class="sec pw" data-tone="light" style="padding-top:0">
         <div class="wrap">
@@ -507,6 +508,7 @@
       ST.refresh();
       window.addEventListener("load", () => ST.refresh());
     }
+    arriveAtHash();
     preloader(() => heroIntro && heroIntro());
   });
 })();

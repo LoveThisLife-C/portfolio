@@ -30,8 +30,16 @@
   };
 
   /* ---------------- lazy video: load + play only near the viewport ---------------- */
+  // phones (or data-saver) get Pexels' 640×360 rendition: 6–9× lighter than the HD files
+  const VIDEO_SD = { 13522169: "sd_640_360_25fps", 13907599: "sd_640_360_30fps", 3129671: "sd_640_360_30fps", 3130182: "sd_640_360_30fps", 3141208: "sd_640_360_25fps", 6756650: "sd_640_360_24fps", 7005445: "sd_640_360_30fps", 8195083: "sd_640_360_25fps" };
+  const lightVideo = window.matchMedia("(max-width: 899px)").matches || !!(navigator.connection && navigator.connection.saveData);
+  function videoSrc(src) {
+    const m = lightVideo && src && src.match(/video-files\/(\d+)\/\1-[a-z]+_\d+_\d+_\d+fps\.mp4$/);
+    return m && VIDEO_SD[m[1]] ? src.replace(/-[a-z]+_\d+_\d+_\d+fps\.mp4$/, `-${VIDEO_SD[m[1]]}.mp4`) : src;
+  }
   function lazyVideo(v, src) {
     if (!v || !src) return;
+    src = videoSrc(src);
     v.muted = true;
     v.playsInline = true;
     v.loop = true;
@@ -57,8 +65,10 @@
     G.ticker.add((t) => lenis.raf(t * 1000));
     G.ticker.lagSmoothing(0);
   }
+  // elements land just below the floating header
+  const headerGap = () => -((parseFloat(getComputedStyle(root).getPropertyValue("--hd-h")) || 84) + 24);
   function scrollToTarget(target) {
-    if (lenis) lenis.scrollTo(target, { duration: 1.6, easing: (t) => 1 - Math.pow(1 - t, 4) });
+    if (lenis) lenis.scrollTo(target, { duration: 1.6, easing: (t) => 1 - Math.pow(1 - t, 4), offset: typeof target === "number" ? 0 : headerGap() });
     else if (typeof target === "number") window.scrollTo({ top: target, behavior: reduced ? "auto" : "smooth" });
     else target.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
   }
@@ -73,6 +83,35 @@
     setMenu(false);
     scrollToTarget(t);
   });
+
+  // arriving with a #hash (e.g. "Start a project" → /contact/#contact-form): most of the page is built by
+  // JS after the browser's own jump, and loading can still shift things, so keep the target in place until
+  // the page has settled (≈3s after load) — unless the visitor scrolls, taps or types first
+  function arriveAtHash() {
+    const id = decodeURIComponent(location.hash.slice(1));
+    const t = id && id !== "top" && document.getElementById(id);
+    if (!t) return;
+    const land = () => {
+      if (lenis) lenis.scrollTo(t, { offset: headerGap(), immediate: true, force: true });
+      else window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY + headerGap(), behavior: "auto" });
+    };
+    let user = false, until = Infinity;
+    const stop = () => (user = true);
+    ["wheel", "touchstart", "keydown", "pointerdown"].forEach((ev) => addEventListener(ev, stop, { once: true, passive: true }));
+    const hold = () => {
+      if (user || performance.now() > until) return;
+      if (Math.abs(t.getBoundingClientRect().top + headerGap()) > 30) land();
+      requestAnimationFrame(hold);
+    };
+    const loaded = () => { if (ST) ST.refresh(); until = performance.now() + 3000; land(); };
+    land();
+    requestAnimationFrame(hold);
+    if (document.readyState === "complete") loaded();
+    else window.addEventListener("load", loaded, { once: true });
+    // put the cursor in the first field (desktop only — on phones it would pop the keyboard)
+    const first = t.querySelector("input:not([tabindex='-1']), textarea");
+    if (first && finePointer) setTimeout(() => first.focus({ preventScroll: true }), 700);
+  }
 
   /* ---------------- theme follows the section in view ---------------- */
   function setTheme(t) {
@@ -183,7 +222,7 @@
     });
     $$("[data-words]", scope).forEach((el) => {
       const words = splitWords(el);
-      G.from(words, { yPercent: 115, rotate: 4, duration: 1.4, ease: "expo.out", stagger: 0.05, scrollTrigger: { trigger: el, start: "top 88%", once: true } });
+      G.from(words, { yPercent: 135, rotate: 4, duration: 1.4, ease: "expo.out", stagger: 0.05, scrollTrigger: { trigger: el, start: "top 88%", once: true } });
     });
     $$("[data-scrub-words]", scope).forEach((el) => {
       const words = splitWords(el, false);
@@ -267,7 +306,7 @@
           </nav>
           <div class="hd-right">
             <span class="hd-clock"><i class="pulse"></i>Los Angeles <time data-clock>--:--</time></span>
-            <button class="hd-menu" id="menu-btn" type="button" aria-expanded="false" aria-controls="menu">
+            <button class="hd-menu" id="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu">
               <span class="hd-menu-label">Menu</span><span class="hd-burger" aria-hidden="true"><i></i><i></i></span>
             </button>
           </div>
@@ -288,7 +327,7 @@
               <span class="label">(Say hello)</span>
               <p style="margin-top:12px"><a class="menu-mail" href="tel:${SITE.contact.tel}">Call ${SITE.contact.phone}</a></p>
               <p><a class="menu-mail menu-mail--sm" href="mailto:${SITE.contact.email}">${SITE.contact.email}</a></p>
-              <p><a class="menu-mail" href="/contact/">Start a project →</a></p>
+              <p><a class="menu-mail" href="/contact/#contact-form">Start a project →</a></p>
               <p><a class="menu-mail" href="https://www.freelancer.com/u/floatingfish29" target="_blank" rel="noopener">Preferred Freelancer ↗</a></p>
               <p class="label" style="margin-top:18px">${SITE.contact.location} · <time data-clock>--:--</time></p>
             </div>
@@ -333,7 +372,7 @@
           <div><span class="label">(Studio)</span><p>${SITE.tagline} Led by ${SITE.leader.name} in ${SITE.leader.location}.</p></div>
           <div><span class="label">(Stacks)</span><ul>${STACKS.map((s) => `<li><a href="/${s.slug}/">${s.title}</a></li>`).join("")}</ul></div>
           <div><span class="label">(Contact)</span><ul>
-            <li><a href="/contact/">Start a project →</a></li>
+            <li><a href="/contact/#contact-form">Start a project →</a></li>
             <li><a href="tel:${SITE.contact.tel}">Call ${SITE.contact.phone}</a></li>
             <li><a href="mailto:${SITE.contact.email}">${SITE.contact.email}</a></li>
             <li><a href="https://www.freelancer.com/u/floatingfish29" target="_blank" rel="noopener">Hire on Freelancer ↗</a></li>

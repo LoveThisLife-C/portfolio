@@ -3,4 +3,5 @@
 cd "$(dirname "$0")"
 cat css/parts/*.css > css/styles.css
 cat js/parts/*.js > js/main.js
+node tools/prerender.js
 echo "built css/styles.css and js/main.js"

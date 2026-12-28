@@ -30,8 +30,16 @@
   };
 
   /* ---------------- lazy video: load + play only near the viewport ---------------- */
+  // phones (or data-saver) get Pexels' 640×360 rendition: 6–9× lighter than the HD files
+  const VIDEO_SD = { 13522169: "sd_640_360_25fps", 13907599: "sd_640_360_30fps", 3129671: "sd_640_360_30fps", 3130182: "sd_640_360_30fps", 3141208: "sd_640_360_25fps", 6756650: "sd_640_360_24fps", 7005445: "sd_640_360_30fps", 8195083: "sd_640_360_25fps" };
+  const lightVideo = window.matchMedia("(max-width: 899px)").matches || !!(navigator.connection && navigator.connection.saveData);
+  function videoSrc(src) {
+    const m = lightVideo && src && src.match(/video-files\/(\d+)\/\1-[a-z]+_\d+_\d+_\d+fps\.mp4$/);
+    return m && VIDEO_SD[m[1]] ? src.replace(/-[a-z]+_\d+_\d+_\d+fps\.mp4$/, `-${VIDEO_SD[m[1]]}.mp4`) : src;
+  }
   function lazyVideo(v, src) {
     if (!v || !src) return;
+    src = videoSrc(src);
     v.muted = true;
     v.playsInline = true;
     v.loop = true;
@@ -57,8 +65,10 @@
     G.ticker.add((t) => lenis.raf(t * 1000));
     G.ticker.lagSmoothing(0);
   }
+  // elements land just below the floating header
+  const headerGap = () => -((parseFloat(getComputedStyle(root).getPropertyValue("--hd-h")) || 84) + 24);
   function scrollToTarget(target) {
-    if (lenis) lenis.scrollTo(target, { duration: 1.6, easing: (t) => 1 - Math.pow(1 - t, 4) });
+    if (lenis) lenis.scrollTo(target, { duration: 1.6, easing: (t) => 1 - Math.pow(1 - t, 4), offset: typeof target === "number" ? 0 : headerGap() });
     else if (typeof target === "number") window.scrollTo({ top: target, behavior: reduced ? "auto" : "smooth" });
     else target.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
   }
@@ -73,6 +83,35 @@
     setMenu(false);
     scrollToTarget(t);
   });
+
+  // arriving with a #hash (e.g. "Start a project" → /contact/#contact-form): most of the page is built by
+  // JS after the browser's own jump, and loading can still shift things, so keep the target in place until
+  // the page has settled (≈3s after load) — unless the visitor scrolls, taps or types first
+  function arriveAtHash() {
+    const id = decodeURIComponent(location.hash.slice(1));
+    const t = id && id !== "top" && document.getElementById(id);
+    if (!t) return;
+    const land = () => {
+      if (lenis) lenis.scrollTo(t, { offset: headerGap(), immediate: true, force: true });
+      else window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY + headerGap(), behavior: "auto" });
+    };
+    let user = false, until = Infinity;
+    const stop = () => (user = true);
+    ["wheel", "touchstart", "keydown", "pointerdown"].forEach((ev) => addEventListener(ev, stop, { once: true, passive: true }));
+    const hold = () => {
+      if (user || performance.now() > until) return;
+      if (Math.abs(t.getBoundingClientRect().top + headerGap()) > 30) land();
+      requestAnimationFrame(hold);
+    };
+    const loaded = () => { if (ST) ST.refresh(); until = performance.now() + 3000; land(); };
+    land();
+    requestAnimationFrame(hold);
+    if (document.readyState === "complete") loaded();
+    else window.addEventListener("load", loaded, { once: true });
+    // put the cursor in the first field (desktop only — on phones it would pop the keyboard)
+    const first = t.querySelector("input:not([tabindex='-1']), textarea");
+    if (first && finePointer) setTimeout(() => first.focus({ preventScroll: true }), 700);
+  }
 
   /* ---------------- theme follows the section in view ---------------- */
   function setTheme(t) {
@@ -183,7 +222,7 @@
     });
     $$("[data-words]", scope).forEach((el) => {
       const words = splitWords(el);
-      G.from(words, { yPercent: 115, rotate: 4, duration: 1.4, ease: "expo.out", stagger: 0.05, scrollTrigger: { trigger: el, start: "top 88%", once: true } });
+      G.from(words, { yPercent: 135, rotate: 4, duration: 1.4, ease: "expo.out", stagger: 0.05, scrollTrigger: { trigger: el, start: "top 88%", once: true } });
     });
     $$("[data-scrub-words]", scope).forEach((el) => {
       const words = splitWords(el, false);
@@ -267,7 +306,7 @@
           </nav>
           <div class="hd-right">
             <span class="hd-clock"><i class="pulse"></i>Los Angeles <time data-clock>--:--</time></span>
-            <button class="hd-menu" id="menu-btn" type="button" aria-expanded="false" aria-controls="menu">
+            <button class="hd-menu" id="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu">
               <span class="hd-menu-label">Menu</span><span class="hd-burger" aria-hidden="true"><i></i><i></i></span>
             </button>
           </div>
@@ -288,7 +327,7 @@
               <span class="label">(Say hello)</span>
               <p style="margin-top:12px"><a class="menu-mail" href="tel:${SITE.contact.tel}">Call ${SITE.contact.phone}</a></p>
               <p><a class="menu-mail menu-mail--sm" href="mailto:${SITE.contact.email}">${SITE.contact.email}</a></p>
-              <p><a class="menu-mail" href="/contact/">Start a project →</a></p>
+              <p><a class="menu-mail" href="/contact/#contact-form">Start a project →</a></p>
               <p><a class="menu-mail" href="https://www.freelancer.com/u/floatingfish29" target="_blank" rel="noopener">Preferred Freelancer ↗</a></p>
               <p class="label" style="margin-top:18px">${SITE.contact.location} · <time data-clock>--:--</time></p>
             </div>
@@ -333,7 +372,7 @@
           <div><span class="label">(Studio)</span><p>${SITE.tagline} Led by ${SITE.leader.name} in ${SITE.leader.location}.</p></div>
           <div><span class="label">(Stacks)</span><ul>${STACKS.map((s) => `<li><a href="/${s.slug}/">${s.title}</a></li>`).join("")}</ul></div>
           <div><span class="label">(Contact)</span><ul>
-            <li><a href="/contact/">Start a project →</a></li>
+            <li><a href="/contact/#contact-form">Start a project →</a></li>
             <li><a href="tel:${SITE.contact.tel}">Call ${SITE.contact.phone}</a></li>
             <li><a href="mailto:${SITE.contact.email}">${SITE.contact.email}</a></li>
             <li><a href="https://www.freelancer.com/u/floatingfish29" target="_blank" rel="noopener">Hire on Freelancer ↗</a></li>
@@ -611,9 +650,11 @@ function render({ hero, grid }) {
     const el = $("#home-stats");
     if (!el) return;
     const tools = new Set(STACKS.flatMap((s) => s.tools)).size;
-    const surfaces = STACKS.reduce((n, s) => n + (s.products || []).length, 0);
-    const patterns = STACKS.reduce((n, s) => n + (s.experiences || []).length, 0);
-    const data = [[STACKS.length, "", "Engineering stacks"], [tools, "+", "Tools in rotation"], [surfaces, "", "Product surfaces"], [patterns, "", "Shipped patterns"]];
+    // checkable figures: Christina's Freelancer Recap (shown in full on the contact page)
+    const R = (SITE.freelancer && SITE.freelancer.recap) || {};
+    const data = [[STACKS.length, "", "Engineering stacks"], [tools, "+", "Tools in rotation"]];
+    if (R.wins) data.push([R.wins, "", `Projects won on Freelancer, ${R.year}`]);
+    if (R.milestones) data.push([R.milestones, "", `Milestones paid, ${R.year}`]);
     el.innerHTML = data.map(([n, sup, l]) => `<div class="stat"><strong><b data-count="${n}">${pad(motion ? 0 : n)}</b>${sup ? `<sup>${sup}</sup>` : ""}</strong><span>${l}</span></div>`).join("");
     if (!motion) return;
     $$("[data-count]", el).forEach((b) => {
@@ -663,7 +704,7 @@ function render({ hero, grid }) {
         vids.forEach((v, i) => {
           const on = i === Number(row.dataset.i);
           v.classList.toggle("on", on);
-          if (on) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause();
+          if (on) { if (!v.src) v.src = videoSrc(v.dataset.src); v.play().catch(() => {}); } else v.pause();
         });
         follow.classList.add("on");
       }),
@@ -966,7 +1007,7 @@ function render({ hero, grid }) {
     ];
     const N = leaves.length;
     book.innerHTML = `
-      <div class="lb-base"><div class="lb-end"><span class="label">Fin.</span><b>Your brand,<br><em>next season.</em></b><p>Every page you just turned is a stack we ship. Let's write yours.</p><a class="btn" href="/contact/"><span>Start a project <span class="ico">→</span></span></a></div></div>
+      <div class="lb-base"><div class="lb-end"><span class="label">Fin.</span><b>Your brand,<br><em>next season.</em></b><p>Every page you just turned is a stack we ship. Let's write yours.</p><a class="btn" href="/contact/#contact-form"><span>Start a project <span class="ico">→</span></span></a></div></div>
       ${leaves.map(([f, b], i) => `<div class="lb-leaf" data-i="${i}"><div class="lb-face lb-face--front">${f}<i class="lb-shade"></i></div><div class="lb-face lb-face--back">${b}<i class="lb-shade"></i></div></div>`).join("")}
       <div class="lb-spine"></div>`;
     // moodboard scraps floating around the book (real products)
@@ -1032,11 +1073,11 @@ function render({ hero, grid }) {
 
     $("#wk-list").innerHTML = items.map((p, i) => `
       <article class="wk-item"><figure><img src="${p.still || p.look || p.src}" alt="" loading="lazy" /><img class="wk-item-ui" src="${p.src}" alt="${p.alt}" loading="lazy" /></figure>
-      <div><span class="label">${pad(i + 1)} — ${p.stack.short} · ${p.device}</span><h3>${accent(p.title)}</h3><p>${p.solution}</p><a class="link-u" href="/${p.stack.slug}/">View stack →</a></div></article>`).join("");
+      <div><span class="label">${pad(i + 1)} — Concept · ${p.stack.short} · ${p.device}</span><h3>${accent(p.title)}</h3><p>${p.solution}</p><a class="link-u" href="/${p.stack.slug}/">View stack →</a></div></article>`).join("");
 
     $("#wk-plaques").innerHTML = items.map((p, i) => `
       <div class="wk-plaque" data-i="${i}">
-        <span class="label">${pad(i + 1)} — ${p.stack.short} · ${(p.built || []).join(" · ") || p.device}</span>
+        <span class="label">${pad(i + 1)} — Concept · ${p.stack.short} · ${(p.built || []).join(" · ") || p.device}</span>
         <h3>${accent(p.title)}</h3>
         <p>${p.solution}</p>
         <a class="link-u" href="/${p.stack.slug}/">View stack →</a>
@@ -1044,7 +1085,7 @@ function render({ hero, grid }) {
 
     const use3d = motion && !isMobile();
     sec.classList.toggle("is-3d", use3d);
-    if (!use3d) return;
+    if (!use3d) { $$(".wk-hint", sec).forEach((h) => h.remove()); return; }
 
     const STEP = 360 / N;
     ring.innerHTML = items.map((p, i) => `
@@ -1362,7 +1403,7 @@ function render({ hero, grid }) {
       cur = i;
       vids.forEach((v, k) => {
         v.classList.toggle("on", k === i);
-        if (k === i) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause();
+        if (k === i) { if (!v.src) v.src = videoSrc(v.dataset.src); v.play().catch(() => {}); } else v.pause();
       });
       dots.forEach((d, k) => d.classList.toggle("on", k === i));
       name.textContent = STACKS[i].title;
@@ -1493,7 +1534,7 @@ function render({ hero, grid }) {
     const stack = STACKS[idx];
     if (!stack) { root$.innerHTML = `<section class="ct wrap" data-tone="light"><h1 class="ct-title">Not <em>found.</em></h1></section>`; return; }
     const next = STACKS[(idx + 1) % STACKS.length];
-    document.title = `${stack.title} · lovethislife`;
+    const head = (k, a, b) => { const h = (stack.heads && stack.heads[k]) || [a, b]; return `${h[0]} <em>${h[1]}</em>`; };
     root$.innerHTML = `
       <section class="sp-hero" data-tone="light">
         <div class="wrap">
@@ -1503,7 +1544,7 @@ function render({ hero, grid }) {
           <div class="sp-meta" data-stagger>
             <div><span class="label">Focus</span><span>${stack.tagline}</span></div>
             <div><span class="label">Toolkit</span><span>${stack.tools.length} tools · ${(stack.platforms || []).length} platforms</span></div>
-            <div><span class="label">Surfaces</span><span>${(stack.products || []).length} product frames</span></div>
+            <div><span class="label">Client work</span><span>${(stack.past || []).filter((p) => p.kind === "client").length} client projects on this page</span></div>
             <div><span class="label">Lead</span><span>${SITE.leader.name} — ${SITE.leader.location}</span></div>
           </div>
         </div>
@@ -1513,32 +1554,33 @@ function render({ hero, grid }) {
         <div class="wrap two-col">
           <span class="label">(i) — Overview</span>
           <p class="lead-xl scrub-words" data-scrub-words>${stack.description}</p>
+          ${stack.plain ? `<dl class="plain" data-stagger>${[["Who it's for", stack.plain.who], ["The problem", stack.plain.problem], ["What you get", stack.plain.get]].map(([k, v]) => `<div><dt class="label">${k}</dt><dd>${v}</dd></div>`).join("")}</dl>` : ""}
           <div class="toolbox"><span class="label">(ii) — Tools we ship with</span><div class="chips" data-stagger>${stack.tools.map((t) => `<span class="chip">${t}</span>`).join("")}</div></div>
         </div>
       </section>
       <section class="sec pf" data-tone="light" style="padding-top:0">
         <div class="wrap">
-          <div class="sec-head"><span class="label">(iii) — Platforms</span><h2 class="h2" data-words>Built on what <em>you already run.</em></h2><span class="label sec-aside">${(stack.platforms || []).length} platforms · hover a tag</span></div>
+          <div class="sec-head"><span class="label">(iii) — Platforms</span><h2 class="h2" data-words>${head("platforms", "Built on what", "you already run.")}</h2><span class="label sec-aside">${(stack.platforms || []).length} platforms · hover a tag</span></div>
           <div class="pf-rail" aria-hidden="true"><i></i></div>
-          <ul class="pf-grid">${(stack.platforms || []).map((p, i) => `<li class="pf-tag" style="--i:${i};--sw:${((i * 37) % 9) - 4}deg" tabindex="0"><div class="pf-card"><div class="pf-front"><span class="pf-hole"></span><span class="pf-logo">${p.icon ? `<img src="https://cdn.simpleicons.org/${p.icon}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:'${p.name.replace(/[^A-Za-z]/g, "").slice(0, 2)}'}))" />` : `<b>${p.name.replace(/[^A-Za-z]/g, "").slice(0, 2)}</b>`}</span><strong>${p.name}</strong><small>${pad(i + 1)}</small></div><div class="pf-back"><span class="pf-hole"></span><small>${p.name}</small><p>${p.note}</p><em>In production ✦</em></div></div></li>`).join("")}</ul>
+          <ul class="pf-grid">${(stack.platforms || []).map((p, i) => `<li class="pf-tag" style="--i:${i};--sw:${((i * 37) % 9) - 4}deg" tabindex="0"><div class="pf-card"><div class="pf-front"><span class="pf-hole"></span><span class="pf-logo">${p.icon ? `<img src="https://cdn.simpleicons.org/${p.icon}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:'${p.name.replace(/[^A-Za-z]/g, "").slice(0, 2)}'}))" />` : `<b>${p.name.replace(/[^A-Za-z]/g, "").slice(0, 2)}</b>`}</span><strong>${p.name}</strong><small>${pad(i + 1)}</small></div><div class="pf-back"><span class="pf-hole"></span><small>${p.name}</small><p>${p.note}</p><em>In the toolkit ✦</em></div></div></li>`).join("")}</ul>
         </div>
       </section>
       <section class="sec" data-tone="light" style="padding-top:0">
         <div class="wrap">
-          <div class="sec-head"><span class="label">(iv) — In product</span><h2 class="h2" data-words>Solutions, <em>framed.</em></h2><span class="label sec-aside">Auto-plays · hover to pause</span></div>
+          <div class="sec-head"><span class="label">(iv) — Studio concepts</span><h2 class="h2" data-words>${head("product", "Solutions,", "framed.")}</h2><span class="label sec-aside">Auto-plays · hover to pause</span></div>
           ${solutionStageMarkup(stack.products || [])}
         </div>
       </section>
       ${pastMarkup(stack)}
       <section class="sec" data-tone="light">
         <div class="wrap">
-          <div class="sec-head"><span class="label">(vi) — Skills</span><h2 class="h2" data-words>Depth across <em>the stack.</em></h2><span class="label sec-aside">${(stack.skills || []).length} disciplines</span></div>
+          <div class="sec-head"><span class="label">(vi) — Skills</span><h2 class="h2" data-words>${head("skills", "Depth across", "the stack.")}</h2><span class="label sec-aside">${(stack.skills || []).length} disciplines</span></div>
           <ol class="skills" data-stagger>${(stack.skills || []).map((s) => `<li>${s}</li>`).join("")}</ol>
         </div>
       </section>
       <section class="sec" data-tone="dark">
         <div class="wrap">
-          <div class="sec-head"><span class="label">(vii) — Selected experience</span><h2 class="h2" data-words>Work patterns we <em>know cold.</em></h2><span class="label sec-aside">${stack.experiences.length} shipped patterns</span></div>
+          <div class="sec-head"><span class="label">(vii) — Selected experience</span><h2 class="h2" data-words>${head("patterns", "Work patterns we", "know cold.")}</h2><span class="label sec-aside">${stack.experiences.length} patterns</span></div>
           <div class="exp" data-stagger>${stack.experiences.map((e, i) => `<article class="exp-item"><span>${pad(i + 1)}</span><h3>${e.title}</h3><p>${e.detail}</p></article>`).join("")}</div>
         </div>
       </section>
@@ -1551,10 +1593,10 @@ function render({ hero, grid }) {
           <span class="label">(viii) — Next step</span>
           <h2 class="cta-title" data-words>Want this on <em>your product?</em></h2>
           <div class="cta-row">
-            <div><span class="label">Enquiries</span><a href="/contact/">Project form →</a></div>
+            <div><span class="label">Enquiries</span><a href="/contact/#contact-form">Project form →</a></div>
             <div><span class="label">Stack</span><span>${stack.title}</span></div>
             <div><span class="label">Local time</span><span><time data-clock>--:--</time> PT</span></div>
-            <a class="btn" data-magnetic href="/contact/?stack=${encodeURIComponent(stack.title)}"><span>Talk with ${SITE.leader.name} <span class="ico">→</span></span></a>
+            <a class="btn" data-magnetic href="/contact/?stack=${encodeURIComponent(stack.title)}#contact-form"><span>Talk with ${SITE.leader.name} <span class="ico">→</span></span></a>
           </div>
         </div>
       </section>`;
@@ -1622,7 +1664,7 @@ function render({ hero, grid }) {
     const sites = past.filter((p) => p.live).length, films = past.filter((p) => p.film).length;
     const rated = past.filter((p) => p.r);
     const avg = rated.length ? (rated.reduce((s, p) => s + p.r, 0) / rated.length).toFixed(1) : "";
-    const contact = `/contact/?stack=${encodeURIComponent(stack.title)}`;
+    const contact = `/contact/?stack=${encodeURIComponent(stack.title)}#contact-form`;
     const badge = (p) => p.kind === "client" ? `<span class="pw-badge pw-badge--client">${p.r ? `★ ${p.r.toFixed(1)} · Freelancer client` : p.app ? `Client app · ${p.app.by}` : "Client project"}</span>`
       : p.kind === "portfolio" ? `<span class="pw-badge">Portfolio piece</span>` : `<span class="pw-badge pw-badge--concept">Studio concept</span>`;
     const tags = (p) => `<ul class="pw-tags">${p.tags.map((t) => `<li>${t}</li>`).join("")}</ul>`;
@@ -1649,7 +1691,7 @@ function render({ hero, grid }) {
                   <span class="lv-screen"><img class="lv-shot" src="${p.live.d}" alt="The live homepage of ${p.live.host}" loading="lazy" /></span>
                 </a>
                 <div class="lv-phone" aria-hidden="true"><span class="lv-pscreen"><img src="${p.live.m}" alt="" loading="lazy" /></span></div></div>`}
-                ${p.q ? `<figure class="lv-note"><span class="lv-stars" aria-label="${p.r.toFixed(1)} out of 5">★★★★★</span><blockquote>“${p.q}”</blockquote><figcaption>Verified client · Freelancer.com</figcaption></figure>` : ""}
+                ${p.q ? `<figure class="lv-note"><span class="lv-stars" aria-label="${p.r.toFixed(1)} out of 5">★★★★★</span><blockquote>“${p.q}”</blockquote><figcaption>${p.qn ? `${p.qn} · ` : ""}Verified client · Freelancer.com</figcaption></figure>` : ""}
               </div>
               <div class="lv-info">
                 <div class="pw-meta"><span class="label">Case ${pad(i + 1)} / ${pad(lives.length)}</span>${badge(p)}</div>
@@ -1665,7 +1707,7 @@ function render({ hero, grid }) {
               <h3>${p.t}</h3>
               <p>${p.d}</p>
               ${tags(p)}
-              ${p.q ? `<blockquote class="ar-q"><p>${p.q}</p><cite>${p.r ? `${"★".repeat(Math.round(p.r))} · ` : ""}Verified client · Freelancer.com</cite></blockquote>` : ""}
+              ${p.q ? `<blockquote class="ar-q"><p>${p.q}</p><cite>${p.r ? `${"★".repeat(Math.round(p.r))} · ` : ""}${p.qn ? `${p.qn} · ` : ""}Verified client · Freelancer.com</cite></blockquote>` : ""}
             </article>`;
     return `<section class="sec pw" data-tone="light" style="padding-top:0">
         <div class="wrap">
@@ -1857,6 +1899,7 @@ function render({ hero, grid }) {
       ST.refresh();
       window.addEventListener("load", () => ST.refresh());
     }
+    arriveAtHash();
     preloader(() => heroIntro && heroIntro());
   });
 })();

@@ -1168,7 +1168,7 @@ window.SITE.freelancer = {
         "A calm, private voice-notes app for iPhone: speak a thought and it's transcribed on the device and sorted into colour-coded “cocoons” — no account, nothing leaves the phone. Featured by Apple as App of the Day and an Editors' Choice.",
         ["iOS", "Voice capture", "On-device transcription", "Privacy"]), "https://apps.apple.com/us/app/cocoonweaver-audio-notes/id1464144628", "cocoonweaver", "The Origin AG", 4.6, "321"),
       app(C(0, "Tide Guide — tides & marine weather",
-        "Tide and marine-weather charts for thousands of stations worldwide, on iPhone, iPad, Apple Watch and Mac — full-screen charts, monthly tables and widgets. An Apple Design Award winner.",
+        "Tide and marine-weather charts for thousands of stations worldwide, on iPhone, iPad, Apple Watch and Mac — full-screen charts, monthly tables and widgets. An Apple Design Award and App Store App of the Year finalist.",
         ["iOS", "watchOS", "Charts", "Widgets"]), "https://apps.apple.com/us/app/tide-guide-charts-tables/id1406371071", "tideguide", "Condor Digital", 4.7, "10.5K"),
       app(C(0, "NowPlaying — music discovery with liner notes",
         "A new record every day, then everything about it: who played bass, where it was recorded, what it samples — artist profiles and liner notes built on Apple Music. App Store featured.",
@@ -1177,10 +1177,10 @@ window.SITE.freelancer = {
         "An in-production business app with a ComboBox that wouldn't filter. Fixed it, added the missing field, then kept going into a second milestone.",
         ["Power Apps", "App development", "Data"],
         "Delivered our first milestone very quickly, and even worked over the weekend on our second milestone."),
-      C(5, "Blackout Ridge — emergency escape game",
+      Object.assign(C(5, "Blackout Ridge — emergency escape game",
         "A story-led escape game set in a remote emergency relay station. We shaped the look, the game architecture and the level flow from the first sketch.",
         ["Game design", "Level design", "Game art", "Programming"],
-        "Christina sent me a picture during our initial chats which captured the essence of the project straight away. She has made us better."),
+        "Christina sent me a picture during our initial chats which captured the essence of the project straight away. She has made us better."), { qn: "Interim review" }),
       F("Full-stack web & mobile apps",
         "Web and mobile apps built end to end — UI, API, database, authentication, dashboards and payments — tested and deployed across phone, tablet and desktop.",
         ["React Native", "APIs", "Auth", "Payments"]),
@@ -1263,4 +1263,61 @@ window.SITE.freelancer = {
     ],
   };
   (window.STACKS || []).forEach((s) => { s.past = PAST[s.slug] || []; });
+})();
+
+/* Plain-language introductions and section headings, one set per stack.
+   plain: who it's for, the problem it solves, what the client gets.
+   heads: [words, accented words] for the platforms, concept screens, skills and patterns sections. */
+(function () {
+  const COPY = {
+    web: {
+      plain: {
+        who: "Founders, small businesses and teams who need a website or web app that does real work: taking orders, signing people in, showing their data.",
+        problem: "Website builders stop short, or the site you have has become slow, fragile and hard to change.",
+        get: "A working product built end to end (design, front end, back end, database, sign-in and payments), hosted, documented and handed over so your team can run it.",
+      },
+      heads: { platforms: ["Hosting, CMSs and", "payments we wire in."], product: ["Concept screens for", "web apps and SaaS."], skills: ["From front end", "to database."], patterns: ["Web problems we", "solve often."] },
+    },
+    mobile: {
+      plain: {
+        who: "Businesses and founders who want an app on iPhone and Android, or need an existing app fixed and extended.",
+        problem: "Apps are easy to start and hard to finish: offline use, sign-in, store review and keeping it updated after launch.",
+        get: "An app ready for the App Store and Google Play, with the screens, data sync, notifications and release setup to keep shipping updates.",
+      },
+      heads: { platforms: ["Stores, SDKs and", "services we ship to."], product: ["Concept screens for", "apps people keep."], skills: ["From first sketch", "to store release."], patterns: ["App problems we", "solve often."] },
+    },
+    ecommerce: {
+      plain: {
+        who: "Brands and shops selling online on Shopify, WooCommerce or a custom store.",
+        problem: "Stores that look good but are hard to run day to day, or that lose buyers between the product page and checkout.",
+        get: "A store set up for how you actually sell (catalogue, variants, payments, shipping and email), plus custom features when no plugin does the job.",
+      },
+      heads: { platforms: ["Shopify, WooCommerce and", "the tools around them."], product: ["Concept screens for", "stores that convert."], skills: ["From catalogue", "to delivery."], patterns: ["Store problems we", "solve often."] },
+    },
+    automation: {
+      plain: {
+        who: "Teams buried in repeat admin: recruiters, agencies, sales teams and busy founders.",
+        problem: "Copying data between tools, chasing documents and sending the same emails by hand, or automations that broke and nobody knows how to fix.",
+        get: "Workflows that move the data for you, AI assistants with checks and a human sign-off where it matters, and written notes so your team can see what runs and why.",
+      },
+      heads: { platforms: ["Zapier, Make, OpenAI and", "the apps you run."], product: ["Concept screens for", "workflows and assistants."], skills: ["From trigger", "to approval."], patterns: ["Admin we take", "off your plate."] },
+    },
+    server: {
+      plain: {
+        who: "Businesses whose numbers live in spreadsheets, accounting tools and databases, and product teams that need a dependable backend.",
+        problem: "Data spread across files nobody fully trusts, reports that take days, and systems that are hard to change or keep running.",
+        get: "Clean, organised data and reports you can act on (financial models, analysis, bookkeeping rules) and, for products, APIs, databases and hosting set up to stay up.",
+      },
+      heads: { platforms: ["Databases, clouds and", "data tools."], product: ["Concept screens for", "data and operations."], skills: ["From raw data", "to report."], patterns: ["Data problems we", "solve often."] },
+    },
+    iot: {
+      plain: {
+        who: "Hardware makers, smart-home owners and businesses connecting sensors, hubs and devices.",
+        problem: "Getting devices, firmware, wireless networks and the cloud to work together, and keeping them updated once they're out in the field.",
+        get: "Working firmware, device setup and pairing, a clear path for data from device to dashboard, and safe over-the-air updates.",
+      },
+      heads: { platforms: ["Chips, radios and", "IoT clouds."], product: ["Concept screens for", "connected products."], skills: ["From firmware", "to dashboard."], patterns: ["Device problems we", "solve often."] },
+    },
+  };
+  (window.STACKS || []).forEach((s) => Object.assign(s, COPY[s.slug] || {}));
 })();

@@ -137,3 +137,29 @@ html.is-loading .eng-term, html.is-loading .eng-legend { opacity: 0; translate: 
 .eng-term pre { margin: 0; padding: 12px 14px 14px; min-height: 9.6em; font: 500 clamp(9px, .72vw, 12px)/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; color: rgba(255,255,255,.62); white-space: pre-wrap; }
 .eng-term .cmd { color: #fff; } .eng-term .ok::first-letter { color: #7fe0a6; } .eng-term .live { color: var(--red); font-weight: 600; }
 .eng-term u { display: inline-block; width: .55em; height: 1.1em; vertical-align: -.2em; background: var(--red); animation: led 1s infinite steps(1); text-decoration: none; }
+
+/* Home — client work: live sites with their review (block written by tools/prerender.js) */
+.hc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(28px, 3vw, 56px); }
+.hc-card { display: grid; align-content: start; gap: 26px; }
+.hc-win { display: block; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 40px 70px -40px rgba(0,0,0,.45), 0 0 0 1px var(--line); transition: transform .9s var(--ease), box-shadow .9s var(--ease); }
+.hc-win:hover { transform: translateY(-8px); box-shadow: 0 60px 90px -40px rgba(0,0,0,.5), 0 0 0 1px var(--line); }
+.hc-bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #f1f0ec; font-size: 12px; color: #6b6b6b; }
+.hc-dots { display: flex; gap: 5px; } .hc-dots i { width: 9px; height: 9px; border-radius: 50%; background: #d6d5d0; } .hc-dots i:first-child { background: var(--red); }
+.hc-url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hc-on { display: inline-flex; align-items: center; gap: 6px; color: #1a9f5a; letter-spacing: .08em; text-transform: uppercase; font-size: 10px; }
+.hc-on i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: led 1.6s infinite steps(1); }
+.hc-screen { display: block; aspect-ratio: 16 / 11; overflow: hidden; }
+/* hover scrolls through the whole homepage */
+.hc-screen img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transition: object-position 7s cubic-bezier(.45, 0, .25, 1); }
+.hc-win:hover .hc-screen img, .hc-win:focus-visible .hc-screen img { object-position: 50% 100%; transition-duration: 9s; }
+.hc-info { display: grid; gap: 12px; }
+.hc-info h3 { font-size: clamp(22px, 1.8vw, 30px); font-weight: 700; letter-spacing: -.04em; line-height: 1.08; }
+.hc-info > p { color: var(--muted); max-width: 46ch; }
+.hc-q { margin: 6px 0 0; padding-left: 16px; border-left: 2px solid var(--red); display: grid; gap: 6px; }
+.hc-q p { font-size: 16px; line-height: 1.5; }
+.hc-q cite { font-style: normal; font-size: 12px; color: var(--muted); letter-spacing: .02em; }
+.hc-links { display: flex; flex-wrap: wrap; gap: 10px 24px; margin-top: 6px; }
+.hc-note { margin-top: clamp(40px, 5vw, 72px); font-size: 13px; color: var(--muted); max-width: 70ch; }
+@media (max-width: 1100px) { .hc-grid { grid-template-columns: 1fr 1fr; } .hc-card:nth-child(3) { grid-column: 1 / -1; max-width: calc(50% - 20px); } }
+@media (max-width: 700px) { .hc-grid { grid-template-columns: 1fr; gap: 64px; } .hc-card:nth-child(3) { max-width: none; } }
+@media (prefers-reduced-motion: reduce) { .hc-screen img, .hc-win { transition: none; } .hc-win:hover .hc-screen img { object-position: 50% 0; } .hc-on i { animation: none; } }
